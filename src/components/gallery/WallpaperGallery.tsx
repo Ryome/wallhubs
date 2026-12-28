@@ -20,6 +20,19 @@ import { MasonryGrid } from "./MasonryGrid";
 
 const SKELETON_HEIGHTS = [320, 240, 380, 280, 220, 340, 260, 400, 300, 240, 360, 280];
 
+function ProviderWarnings({ warnings }: { warnings: string[] }) {
+  if (warnings.length === 0) return null;
+  return (
+    <div className="mb-4 space-y-1.5 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-2.5">
+      {warnings.map((warning) => (
+        <p key={warning} className="text-[11.5px] leading-relaxed text-amber-200/80">
+          {warning}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function GallerySkeleton() {
   return (
     <div className="columns-2 gap-3.5 sm:gap-4 min-[744px]:columns-3 min-[1140px]:columns-4 min-[1700px]:columns-5 min-[2200px]:columns-6">
@@ -138,6 +151,9 @@ export function WallpaperGallery() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const wallpapers = data?.pages.flatMap((page) => page.items) ?? [];
+  const warnings = Array.from(
+    new Set(data?.pages.flatMap((page) => page.warnings ?? []) ?? []),
+  );
   const total = data?.pages[0]?.total ?? 0;
   const refining = isFetching && !isFetchingNextPage && wallpapers.length > 0;
 
@@ -150,11 +166,11 @@ export function WallpaperGallery() {
           <SearchX className="h-6 w-6" />
         </div>
         <h3 className="mt-5 font-display text-lg font-medium">
-          Wallhaven didn't answer
+          Providers didn't answer
         </h3>
         <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-mist-500">
           The archive request failed before returning results. Check your
-          connection or API key, then try again.
+          connection or the API keys under Settings → API Keys, then try again.
         </p>
         <Button className="mt-5" onClick={() => refetch()}>
           Try again
@@ -165,29 +181,33 @@ export function WallpaperGallery() {
 
   if (wallpapers.length === 0) {
     return (
-      <div className="surface-card relative flex flex-col items-center overflow-hidden rounded-3xl px-6 py-24 text-center">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(50%_100%_at_50%_0%,rgba(151,167,255,0.12),transparent_70%)]" />
-        <div className="relative grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.04] text-mist-400">
-          <SearchX className="h-6 w-6" />
-        </div>
-        <h3 className="relative mt-5 font-display text-lg font-medium">
-          {query ? `Nothing for “${query}”` : "No wallpapers in this cut"}
-        </h3>
-        <p className="relative mt-1.5 max-w-sm text-[13px] leading-relaxed text-mist-500">
-          Try a different mood, ratio or resolution — or clear the filters.
-        </p>
-        <div className="relative mt-5 flex items-center gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setSearchInput("");
-              commitSearch("");
-              resetFilters();
-            }}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Clear everything
-          </Button>
+      <div>
+        <ProviderWarnings warnings={warnings} />
+        <div className="surface-card relative flex flex-col items-center overflow-hidden rounded-3xl px-6 py-24 text-center">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(50%_100%_at_50%_0%,rgba(151,167,255,0.12),transparent_70%)]" />
+          <div className="relative grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.04] text-mist-400">
+            <SearchX className="h-6 w-6" />
+          </div>
+          <h3 className="relative mt-5 font-display text-lg font-medium">
+            {query ? `Nothing for “${query}”` : "No wallpapers in this cut"}
+          </h3>
+          <p className="relative mt-1.5 max-w-sm text-[13px] leading-relaxed text-mist-500">
+            Try a different mood, ratio, provider or resolution — or clear the
+            filters.
+          </p>
+          <div className="relative mt-5 flex items-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSearchInput("");
+                commitSearch("");
+                resetFilters();
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Clear everything
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -195,6 +215,7 @@ export function WallpaperGallery() {
 
   return (
     <div>
+      <ProviderWarnings warnings={warnings} />
       {refining && (
         <div className="mb-3 h-0.5 overflow-hidden rounded-full bg-white/[0.05]">
           <motion.div

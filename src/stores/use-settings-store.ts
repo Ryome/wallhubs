@@ -17,6 +17,9 @@ const defaults: AppSettings = {
   reduceMotion: false,
   confirmBeforeDownload: false,
   wallhavenApiKey: "",
+  unsplashApiKey: "",
+  pexelsApiKey: "",
+  pixabayApiKey: "",
   purity: ["sfw"],
 };
 

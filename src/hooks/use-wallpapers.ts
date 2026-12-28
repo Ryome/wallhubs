@@ -35,8 +35,12 @@ export function useWallpaperSearch() {
       minWidth: state.minWidth,
     })),
   );
+  const providers = useAppStore((state) => state.providers);
   const purity = useSettingsStore((state) => state.settings.purity);
   const apiKey = useSettingsStore((state) => state.settings.wallhavenApiKey);
+  const unsplashApiKey = useSettingsStore((state) => state.settings.unsplashApiKey);
+  const pexelsApiKey = useSettingsStore((state) => state.settings.pexelsApiKey);
+  const pixabayApiKey = useSettingsStore((state) => state.settings.pixabayApiKey);
 
   // "Relevance" without a search term returns an empty Wallhaven page, so the
   // default browse feed is shuffled instead. Explicit sorts are left alone.
@@ -46,14 +50,18 @@ export function useWallpaperSearch() {
   const seed = sort === "random" ? RANDOM_SEED : undefined;
 
   return useInfiniteQuery({
-    queryKey: ["wallpapers", { ...filters, sort, purity, seed }, apiKey],
+    queryKey: [
+      "wallpapers",
+      { ...filters, sort, purity, seed, providers },
+      { apiKey, unsplashApiKey, pexelsApiKey, pixabayApiKey },
+    ],
     queryFn: ({ pageParam }) =>
       searchWallpapers({
         ...filters,
         sort,
         purity,
         seed,
-        providers: ["wallhaven"],
+        providers,
         apiKey: apiKey || undefined,
         page: pageParam,
         perPage: 24,

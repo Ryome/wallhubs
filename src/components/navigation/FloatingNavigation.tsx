@@ -4,7 +4,6 @@ import {
   Compass,
   Download,
   FolderHeart,
-  Layers,
   Search,
   Settings2,
   SlidersHorizontal,
@@ -18,7 +17,6 @@ import { Logo } from "./Logo";
 
 const NAV_ITEMS = [
   { to: "/", label: "Discover", icon: Compass },
-  { to: "/explore", label: "Explore", icon: Layers },
   { to: "/collections", label: "Collections", icon: FolderHeart },
   { to: "/downloads", label: "Downloads", icon: Download },
 ];

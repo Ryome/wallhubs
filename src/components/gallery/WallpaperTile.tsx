@@ -89,7 +89,12 @@ export function WallpaperTile({ wallpaper, index, priority = false }: WallpaperT
             ? "border-accent/50 shadow-[0_0_0_1px_rgba(151,167,255,0.35),0_24px_60px_-30px_rgba(100,120,255,0.5)]"
             : "border-white/[0.06] hover:border-white/[0.14] hover:shadow-[0_30px_70px_-32px_rgba(0,0,0,0.95)]",
         )}
-        style={{ aspectRatio: `${wallpaper.width} / ${wallpaper.height}` }}
+        style={{
+          aspectRatio:
+            wallpaper.width > 0 && wallpaper.height > 0
+              ? `${wallpaper.width} / ${wallpaper.height}`
+              : "16 / 9",
+        }}
       >
         {!loaded && !failed && (
           <div

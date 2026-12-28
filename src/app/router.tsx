@@ -1,7 +1,6 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Discover } from "@/pages/Discover";
-import { Explore } from "@/pages/Explore";
 import { Collections } from "@/pages/Collections";
 import { Downloads } from "@/pages/Downloads";
 import { Settings } from "@/pages/Settings";
@@ -33,7 +32,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Discover />} />
-      <Route path="/explore" element={<Explore />} />
+      <Route path="/explore" element={<Navigate to="/" replace />} />
       <Route path="/collections" element={<Collections />} />
       <Route path="/downloads" element={<Downloads />} />
       <Route path="/settings" element={<Settings />} />

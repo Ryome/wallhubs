@@ -70,8 +70,13 @@ export function MasonryGrid({ wallpapers, className }: MasonryGridProps) {
         buckets[0],
       );
       target.items.push({ wallpaper, index });
-      // Relative height: 1 = square, plus a small gap allowance.
-      target.height += wallpaper.height / wallpaper.width + 0.08;
+      // Relative height: 1 = square, plus a small gap allowance. Providers
+      // occasionally omit dimensions, so fall back to a 16:9 tile.
+      const ratio =
+        wallpaper.width > 0 && wallpaper.height > 0
+          ? wallpaper.height / wallpaper.width
+          : 9 / 16;
+      target.height += ratio + 0.08;
     });
 
     return buckets.map((bucket) => bucket.items);

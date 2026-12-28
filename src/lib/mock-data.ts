@@ -1,4 +1,5 @@
 import type {
+  ProviderId,
   ProviderInfo,
   Purity,
   SearchQuery,
@@ -176,8 +177,77 @@ export const PROVIDERS: ProviderInfo[] = [
     glow: "rgba(139,156,255,0.35)",
     count: "1.2M+",
     categories: ["anime", "gaming", "abstract", "photography"],
+    requiresKey: false,
+    keyField: "wallhavenApiKey",
+    keyUrl: "https://wallhaven.cc/settings/account",
+    keyLabel: "Wallhaven account",
+    placeholder: "Paste your Wallhaven API key (optional)...",
+  },
+  {
+    id: "openverse",
+    name: "Openverse",
+    tagline: "Openly licensed library",
+    description:
+      "Creative Commons and public-domain images from museums, Flickr and thousands of open sources.",
+    accent: "from-[#34d399] via-[#22d3ee] to-[#818cf8]",
+    glow: "rgba(52,211,153,0.3)",
+    count: "800M+",
+    categories: ["photography", "nature", "art"],
+    requiresKey: false,
+    keyUrl: "https://openverse.org",
+    keyLabel: "Openverse",
+  },
+  {
+    id: "unsplash",
+    name: "Unsplash",
+    tagline: "Curated photography",
+    description:
+      "High-resolution photography from a global community of photographers. Free API key required.",
+    accent: "from-[#f9fafb] via-[#d1d5db] to-[#6b7280]",
+    glow: "rgba(244,244,245,0.3)",
+    count: "5M+",
+    categories: ["photography", "nature", "architecture"],
+    requiresKey: true,
+    keyField: "unsplashApiKey",
+    keyUrl: "https://unsplash.com/developers",
+    keyLabel: "Unsplash Developers (free)",
+    placeholder: "Paste your Unsplash Access Key...",
+  },
+  {
+    id: "pexels",
+    name: "Pexels",
+    tagline: "Free stock photos",
+    description:
+      "Free stock photos and videos from talented creators. Free API key required.",
+    accent: "from-[#05a081] via-[#0ea5e9] to-[#22c55e]",
+    glow: "rgba(5,160,129,0.3)",
+    count: "3M+",
+    categories: ["photography", "people", "architecture"],
+    requiresKey: true,
+    keyField: "pexelsApiKey",
+    keyUrl: "https://www.pexels.com/api/",
+    keyLabel: "Pexels API (free)",
+    placeholder: "Paste your Pexels API Key...",
+  },
+  {
+    id: "pixabay",
+    name: "Pixabay",
+    tagline: "Royalty-free images",
+    description:
+      "Royalty-free photos and illustrations with generous tagging. Free API key required.",
+    accent: "from-[#22c55e] via-[#84cc16] to-[#facc15]",
+    glow: "rgba(34,197,94,0.3)",
+    count: "4M+",
+    categories: ["photography", "abstract", "nature"],
+    requiresKey: true,
+    keyField: "pixabayApiKey",
+    keyUrl: "https://pixabay.com/api/docs/",
+    keyLabel: "Pixabay API docs (free)",
+    placeholder: "Paste your Pixabay API Key...",
   },
 ];
+
+export const PROVIDER_IDS: ProviderId[] = PROVIDERS.map((provider) => provider.id);
 
 export const CATEGORIES: Array<{ id: string; label: string; seed: string }> = [
   { id: "all",          label: "All",           seed: "" },
@@ -246,28 +316,101 @@ function mockPurity(id: string) {
   return hash(id) % 9 === 0 ? "sketchy" : "sfw";
 }
 
+const mockProviderCache = new Map<ProviderId, Wallpaper[]>();
+
+/**
+ * Generates the browser-preview catalogue for any provider so every source
+ * can be explored without the Rust core. Native builds call the real APIs.
+ */
+export function mockWallpapersForProvider(providerId: ProviderId): Wallpaper[] {
+  const cached = mockProviderCache.get(providerId);
+  if (cached) return cached;
+  if (providerId === "wallhaven") return MOCK_WALLPAPERS;
+
+  const sourceLabel: Record<ProviderId, string> = {
+    wallhaven: "wallhaven.cc",
+    openverse: "openverse.org",
+    unsplash: "unsplash.com",
+    pexels: "pexels.com",
+    pixabay: "pixabay.com",
+  };
+
+  const items = MOCK_WALLPAPERS.map((wallpaper, index) => {
+    const seed = `${providerId}-${String(index + 1).padStart(2, "0")}`;
+    const previewWidth = 1200;
+    const previewHeight = Math.round(
+      (previewWidth * wallpaper.height) / wallpaper.width,
+    );
+    return {
+      ...wallpaper,
+      id: `${providerId}-${wallpaper.id.replace(/^wallhaven-/, "")}`,
+      providerId,
+      thumbnailUrl: thumb(seed, 640, Math.round((640 * wallpaper.height) / wallpaper.width)),
+      previewUrl: thumb(seed, previewWidth, previewHeight),
+      originalUrl: thumb(seed, wallpaper.width, wallpaper.height),
+      sourceUrl: `https://${sourceLabel[providerId]}/?q=${encodeURIComponent(wallpaper.title)}`,
+      tags: Array.from(new Set([...wallpaper.tags, providerId])),
+    } satisfies Wallpaper;
+  });
+
+  mockProviderCache.set(providerId, items);
+  return items;
+}
+
+function interleave<T>(groups: T[][]): T[] {
+  const out: T[] = [];
+  const longest = groups.reduce((max, group) => Math.max(max, group.length), 0);
+  for (let index = 0; index < longest; index += 1) {
+    for (const group of groups) {
+      const item = group[index];
+      if (item !== undefined) out.push(item);
+    }
+  }
+  return out;
+}
+
 export function mockSearch(query: SearchQuery): SearchResponse {
   const term = query.query?.trim().toLowerCase() ?? "";
   const purities: Purity[] = query.purity?.length ? query.purity : ["sfw"];
+  const requested: ProviderId[] =
+    query.providers?.length > 0 ? query.providers : ["wallhaven"];
+  const warnings: string[] = [];
+  const groups: Wallpaper[][] = [];
 
-  let items = MOCK_WALLPAPERS.filter((wallpaper) => {
-    if (query.category && wallpaper.category !== query.category) return false;
-    if (query.aspect && aspectBucket(wallpaper.width, wallpaper.height) !== query.aspect)
-      return false;
-    if (query.minWidth && wallpaper.width < query.minWidth) return false;
-    if (!purities.includes(mockPurity(wallpaper.id) as Purity))
-      return false;
-    if (!term) return true;
-    const haystack = [
-      wallpaper.title,
-      wallpaper.authorName,
-      wallpaper.category,
-      ...wallpaper.tags,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(term);
-  });
+  for (const providerId of requested) {
+    const provider = PROVIDERS.find((entry) => entry.id === providerId);
+    if (!provider) continue;
+    if (provider.requiresKey && provider.keyField) {
+      const key = query.apiKeys?.[providerId]?.trim();
+      if (!key) {
+        warnings.push(
+          `${provider.name} needs a free API key — add it in Settings → API Keys.`,
+        );
+        continue;
+      }
+    }
+
+    const filtered = mockWallpapersForProvider(providerId).filter((wallpaper) => {
+      if (query.category && wallpaper.category !== query.category) return false;
+      if (query.aspect && aspectBucket(wallpaper.width, wallpaper.height) !== query.aspect)
+        return false;
+      if (query.minWidth && wallpaper.width < query.minWidth) return false;
+      if (!purities.includes(mockPurity(wallpaper.id) as Purity)) return false;
+      if (!term) return true;
+      const haystack = [
+        wallpaper.title,
+        wallpaper.authorName,
+        wallpaper.category,
+        ...wallpaper.tags,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(term);
+    });
+    groups.push(filtered);
+  }
+
+  let items = interleave(groups);
 
   if (query.sort === "latest") {
     items = [...items].sort((a, b) => hash(b.id) - hash(a.id));
@@ -290,6 +433,7 @@ export function mockSearch(query: SearchQuery): SearchResponse {
     page: Math.max(query.page, 1),
     hasMore: start + perPage < items.length,
     total: items.length,
+    warnings,
   };
 }
 

@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { CATEGORIES, TRENDING_SEARCHES } from "@/lib/mock-data";
+import { CATEGORIES, PROVIDERS, TRENDING_SEARCHES } from "@/lib/mock-data";
 import { formatResolution } from "@/lib/utils";
 import { useAppStore } from "@/stores/use-app-store";
 import { useLibraryStore } from "@/stores/use-library-store";
@@ -36,6 +36,10 @@ export function SearchOverlay() {
   const clearSearch = useAppStore((state) => state.clearSearch);
   const setCategory = useAppStore((state) => state.setCategory);
   const openPreview = useAppStore((state) => state.openPreview);
+  const providers = useAppStore((state) => state.providers);
+  const activeProviderNames = PROVIDERS.filter((provider) =>
+    providers.includes(provider.id),
+  ).map((provider) => provider.name);
   const [value, setValue] = useState("");
 
   const history = useLibraryStore((state) => state.history);
@@ -99,7 +103,7 @@ export function SearchOverlay() {
       return;
     }
     commitSearch(trimmed);
-    recordSearch(trimmed, ["wallhaven"]);
+    recordSearch(trimmed, providers);
     closeSearch();
     navigate("/");
     window.setTimeout(() => {
@@ -164,8 +168,8 @@ export function SearchOverlay() {
                 ref={inputRef}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
-                placeholder="Search Wallhaven — moods, artists, resolutions…"
-                aria-label="Search Wallhaven"
+                placeholder="Search all sources — moods, tags, artists…"
+                aria-label="Search wallpapers"
                 className="h-8 min-w-0 flex-1 bg-transparent text-[15px] tracking-[-0.01em] text-mist-100 placeholder:text-mist-600 focus:outline-none"
               />
               {value.length > 0 && (
@@ -206,10 +210,10 @@ export function SearchOverlay() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium text-mist-100">
-                        Search Wallhaven for “{value.trim()}”
+                        Search {activeProviderNames.join(", ")} for “{value.trim()}”
                       </span>
                       <span className="block text-[10.5px] text-mist-500">
-                        Full-res results, filters and previews
+                        Full-res results, tags, filters and previews
                       </span>
                     </span>
                     <ArrowRight className="h-4 w-4 text-accent/70 transition-transform group-hover:translate-x-0.5" />
@@ -291,7 +295,7 @@ export function SearchOverlay() {
 
               {!term && (
                 <section>
-                  <SectionLabel>Trending on Wallhaven</SectionLabel>
+                  <SectionLabel>Trending searches</SectionLabel>
                   <div className="flex flex-wrap gap-1.5 px-3 pt-1">
                     {TRENDING_SEARCHES.map((trend) => (
                       <button
@@ -330,7 +334,9 @@ export function SearchOverlay() {
             <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2.5 text-[10.5px] text-mist-600">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="h-3 w-3 text-sand" />
-                Wallhaven is the only source
+                {activeProviderNames.length} source
+                {activeProviderNames.length === 1 ? "" : "s"} active:{" "}
+                {activeProviderNames.join(" · ")}
               </span>
               <span className="hidden items-center gap-2 sm:flex">
                 <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-sans text-[9.5px] text-mist-500">

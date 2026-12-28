@@ -1,6 +1,5 @@
-import { ArrowRight, Loader2, Sparkles, X } from "lucide-react";
-import { Link } from "react-router-dom";
-import { CATEGORIES } from "@/lib/mock-data";
+import { Loader2, Sparkles, X } from "lucide-react";
+import { CATEGORIES, PROVIDERS } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { useWallpaperSearch } from "@/hooks/use-wallpapers";
 import { useAppStore } from "@/stores/use-app-store";
@@ -17,6 +16,7 @@ export function Discover() {
   const sort = useAppStore((state) => state.sort);
   const clearSearch = useAppStore((state) => state.clearSearch);
   const resetFilters = useAppStore((state) => state.resetFilters);
+  const providers = useAppStore((state) => state.providers);
 
   const { data, isFetching, isPlaceholderData } = useWallpaperSearch();
   const total = data?.pages[0]?.total ?? 0;
@@ -49,7 +49,7 @@ export function Discover() {
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-mint" />
               </span>
               <span className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-mist-500">
-                One archive, zero noise
+                Every archive, zero noise
               </span>
             </div>
 
@@ -60,22 +60,31 @@ export function Discover() {
             </h1>
 
             <p className="mt-5 max-w-xl text-[14px] leading-relaxed text-mist-400 sm:text-[15px]">
-              Browse the entire Wallhaven archive in one quiet gallery. Preview
-              every piece in full resolution, then keep only what you love.
+              Search Wallhaven, Openverse, Unsplash, Pexels and Pixabay in one
+              quiet gallery. Preview every piece in full resolution, then keep
+              only what you love.
             </p>
 
-            {/* source badge */}
+            {/* active sources */}
             <div className="mt-7 flex flex-wrap items-center gap-2">
-              <Link
-                to="/explore"
-                className="group flex h-8 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] px-3.5 text-[12px] font-medium text-mist-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:border-white/20 hover:bg-white/[0.1] hover:text-white"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-[#8b9cff] via-[#a78bfa] to-[#5eead4]" />
-                Wallhaven
-                <ArrowRight className="h-3 w-3 text-mist-500 transition-transform group-hover:translate-x-0.5 group-hover:text-mist-300" />
-              </Link>
+              {PROVIDERS.filter((provider) => providers.includes(provider.id)).map(
+                (provider) => (
+                  <span
+                    key={provider.id}
+                    className="flex h-8 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] px-3.5 text-[12px] font-medium text-mist-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full bg-gradient-to-br",
+                        provider.accent,
+                      )}
+                    />
+                    {provider.name}
+                  </span>
+                ),
+              )}
               <span className="text-[11.5px] text-mist-600">
-                1.2M+ community-curated pieces · the only source
+                {providers.length} source{providers.length === 1 ? "" : "s"} active
               </span>
             </div>
 
@@ -143,13 +152,6 @@ export function Discover() {
                   Featured this week
                 </h2>
               </div>
-              <Link
-                to="/explore"
-                className="group flex items-center gap-1.5 text-[12px] text-mist-400 transition-colors hover:text-mist-100"
-              >
-                Browse the archive
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </Link>
             </div>
 
             <FeaturedBento />

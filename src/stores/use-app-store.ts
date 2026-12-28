@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { SortKey, Wallpaper } from "@/types";
+import { PROVIDER_IDS } from "@/lib/mock-data";
+import type { ProviderId, SortKey, Wallpaper } from "@/types";
 
 const filterDefaults = {
   category: null as string | null,
@@ -9,6 +10,8 @@ const filterDefaults = {
   minWidth: null as number | null,
 };
 
+const DEFAULT_PROVIDERS: ProviderId[] = ["wallhaven", "openverse"];
+
 interface AppState {
   searchInput: string;
   query: string;
@@ -16,6 +19,7 @@ interface AppState {
   sort: SortKey;
   aspect: string | null;
   minWidth: number | null;
+  providers: ProviderId[];
 
   preview: Wallpaper | null;
   selectionMode: boolean;
@@ -34,6 +38,8 @@ interface AppState {
   setSort: (sort: SortKey) => void;
   setAspect: (aspect: string | null) => void;
   setMinWidth: (width: number | null) => void;
+  setProviders: (providers: ProviderId[]) => void;
+  toggleProvider: (provider: ProviderId) => void;
   resetFilters: () => void;
 
   openPreview: (wallpaper: Wallpaper) => void;
@@ -50,6 +56,7 @@ export const useAppStore = create<AppState>()(
       searchInput: "",
       query: "",
       ...filterDefaults,
+      providers: DEFAULT_PROVIDERS,
 
       preview: null,
       selectionMode: false,
@@ -70,6 +77,19 @@ export const useAppStore = create<AppState>()(
       setSort: (sort) => set({ sort }),
       setAspect: (aspect) => set({ aspect }),
       setMinWidth: (minWidth) => set({ minWidth }),
+      setProviders: (providers) =>
+        set({ providers: providers.length > 0 ? providers : ["wallhaven"] }),
+      toggleProvider: (provider) =>
+        set((state) => {
+          if (state.providers.includes(provider)) {
+            // Keep at least one source enabled.
+            if (state.providers.length <= 1) return state;
+            return {
+              providers: state.providers.filter((entry) => entry !== provider),
+            };
+          }
+          return { providers: [...state.providers, provider] };
+        }),
       resetFilters: () => set({ ...filterDefaults }),
 
       openPreview: (wallpaper) => set({ preview: wallpaper }),
@@ -105,6 +125,7 @@ export const useAppStore = create<AppState>()(
         sort: state.sort,
         aspect: state.aspect,
         minWidth: state.minWidth,
+        providers: state.providers,
       }),
       merge: (persisted, current) => {
         const saved = { ...(persisted ?? {}) } as Partial<AppState> & {
@@ -112,6 +133,14 @@ export const useAppStore = create<AppState>()(
         };
         // Purity moved to Settings; drop the stale key from older snapshots.
         delete saved.purity;
+        if (Array.isArray(saved.providers)) {
+          const valid = saved.providers.filter(
+            (entry): entry is ProviderId =>
+              typeof entry === "string" &&
+              PROVIDER_IDS.includes(entry as ProviderId),
+          );
+          saved.providers = valid.length > 0 ? valid : DEFAULT_PROVIDERS;
+        }
         return { ...current, ...saved };
       },
     },

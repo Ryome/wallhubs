@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { MOCK_WALLPAPERS, PROVIDERS } from "@/lib/mock-data";
 import { cn, filenameFor, formatBytes } from "@/lib/utils";
-import type { Purity } from "@/types";
+import type { AppSettings, Purity } from "@/types";
+import { useAppStore } from "@/stores/use-app-store";
 import { useSettingsStore } from "@/stores/use-settings-store";
 import { useLibraryStore } from "@/stores/use-library-store";
 import { useDownloadStore } from "@/stores/use-download-store";
@@ -137,6 +138,8 @@ export function Settings() {
   const settings = useSettingsStore((state) => state.settings);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const resetSettings = useSettingsStore((state) => state.resetSettings);
+  const providers = useAppStore((state) => state.providers);
+  const toggleProvider = useAppStore((state) => state.toggleProvider);
   const push = useToastStore((state) => state.push);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmLibrary, setConfirmLibrary] = useState(false);
@@ -484,55 +487,116 @@ export function Settings() {
 
         <Section
           icon={Sparkles}
-          title="Provider"
-          description="Wallhaven is the single source behind every result."
+          title="Providers"
+          description="Choose which sources feed the gallery. Mix and match freely — the layout normalizes every provider."
         >
-          <div className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
-            <span className="h-8 w-8 shrink-0 rounded-full bg-gradient-to-br from-[#8b9cff] via-[#a78bfa] to-[#5eead4] ring-1 ring-inset ring-white/20" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[12.5px] font-medium text-mist-200">
-                {PROVIDERS[0].name}
-              </p>
-              <p className="truncate text-[10.5px] text-mist-600">
-                {PROVIDERS[0].tagline} · {PROVIDERS[0].count} pieces · native API
-              </p>
-            </div>
-            <span className="flex items-center gap-1.5 rounded-full border border-mint/20 bg-mint/[0.07] px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.08em] text-mint">
-              <Check className="h-3 w-3" />
-              Connected
-            </span>
-          </div>
+          {PROVIDERS.map((provider) => {
+            const active = providers.includes(provider.id);
+            const keyValue = provider.keyField
+              ? settings[provider.keyField]
+              : "";
+            const configured = !provider.requiresKey || keyValue.trim().length > 0;
+            return (
+              <Row
+                key={provider.id}
+                title={provider.name}
+                description={`${provider.tagline} · ${provider.count} pieces · ${provider.description}`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.08em]",
+                      configured
+                        ? "border-mint/20 bg-mint/[0.07] text-mint"
+                        : "border-amber-400/25 bg-amber-400/[0.07] text-amber-300",
+                    )}
+                  >
+                    {configured ? (
+                      <>
+                        <Check className="h-3 w-3" />
+                        {provider.requiresKey ? "Key saved" : "Ready"}
+                      </>
+                    ) : (
+                      <>
+                        <KeyRound className="h-3 w-3" />
+                        Key needed
+                      </>
+                    )}
+                  </span>
+                  <Toggle
+                    checked={active}
+                    onChange={() => toggleProvider(provider.id)}
+                  />
+                </div>
+              </Row>
+            );
+          })}
         </Section>
 
         <Section
           icon={KeyRound}
-          title="Wallhaven"
-          description="Wallhaven API access, including adult content."
+          title="API keys"
+          description="All keys are free. Openverse needs none; Wallhaven's key is optional."
+        >
+          {PROVIDERS.filter((provider) => provider.keyField).map((provider) => {
+            const field = provider.keyField!;
+            const value = settings[field];
+            return (
+              <Row
+                key={provider.id}
+                title={`${provider.name} API key`}
+                description={
+                  provider.id === "wallhaven"
+                    ? "Optional — unlocks Sketchy/NSFW results and higher rate limits."
+                    : `Free API key required to search ${provider.name}.`
+                }
+                stacked
+              >
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="password"
+                    value={value}
+                    onChange={(event) =>
+                      updateSettings({
+                        [field]: event.target.value,
+                      } as Partial<AppSettings>)
+                    }
+                    placeholder={provider.placeholder}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={cn(inputClass, "flex-1 font-mono text-[11.5px]")}
+                  />
+                  {provider.keyUrl && (
+                    <a
+                      href={provider.keyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 text-[11.5px] font-medium text-mist-300 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+                    >
+                      {provider.keyLabel ?? "Get free key"}
+                      <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+                {value.trim().length > 0 && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-mint/80">
+                    <Check className="h-3 w-3" />
+                    API key stored locally
+                  </p>
+                )}
+              </Row>
+            );
+          })}
+        </Section>
+
+        <Section
+          icon={ShieldCheck}
+          title="Content purity"
+          description="Applied automatically to every browse session."
         >
           <Row
-            title="API Key"
-            description="Required for Sketchy and NSFW results. Get one at wallhaven.cc/settings/account."
-            stacked
-          >
-            <input
-              type="password"
-              value={settings.wallhavenApiKey}
-              onChange={(event) =>
-                updateSettings({ wallhavenApiKey: event.target.value })
-              }
-              placeholder="Paste your Wallhaven API key..."
-              className={cn(inputClass, "font-mono text-[11.5px]")}
-            />
-            {settings.wallhavenApiKey.length > 0 && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-mint/80">
-                <Check className="h-3 w-3" />
-                API key stored locally
-              </p>
-            )}
-          </Row>
-          <Row
-            title="Content purity"
-            description="Applied automatically to every browse session. Sketchy and NSFW need a valid API key."
+            title="Allowed content"
+            description="Sketchy and NSFW apply to Wallhaven and need a Wallhaven API key. Other providers stay family-friendly."
             stacked
           >
             <div className="flex flex-wrap gap-1.5">
@@ -570,8 +634,8 @@ export function Settings() {
             {!settings.wallhavenApiKey.trim() &&
               settings.purity.some((entry) => entry !== "sfw") && (
                 <p className="mt-1.5 text-[10.5px] text-amber-400/90">
-                  Add an API key above, otherwise Sketchy and NSFW results will be
-                  rejected by Wallhaven.
+                  Add a Wallhaven API key above, otherwise Sketchy and NSFW
+                  results will be rejected by Wallhaven.
                 </p>
               )}
           </Row>

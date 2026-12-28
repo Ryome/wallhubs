@@ -8,7 +8,8 @@ import {
   Heart,
   X,
 } from "lucide-react";
-import { MOCK_WALLPAPERS } from "@/lib/mock-data";
+import { useNavigate } from "react-router-dom";
+import { mockWallpapersForProvider } from "@/lib/mock-data";
 import {
   aspectRatio,
   cn,
@@ -33,14 +34,19 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 export function WallpaperPreview() {
+  const navigate = useNavigate();
   const preview = useAppStore((state) => state.preview);
   const closePreview = useAppStore((state) => state.closePreview);
   const openPreview = useAppStore((state) => state.openPreview);
+  const commitSearch = useAppStore((state) => state.commitSearch);
+  const resetFilters = useAppStore((state) => state.resetFilters);
+  const providers = useAppStore((state) => state.providers);
   const startDownload = useDownloadStore((state) => state.startDownload);
   const toggleFavorite = useLibraryStore((state) => state.toggleFavorite);
   const favorites = useLibraryStore((state) => state.favorites);
   const collections = useLibraryStore((state) => state.collections);
   const addToCollection = useLibraryStore((state) => state.addToCollection);
+  const recordSearch = useLibraryStore((state) => state.recordSearch);
   const push = useToastStore((state) => state.push);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
@@ -57,12 +63,25 @@ export function WallpaperPreview() {
 
   const related = useMemo(() => {
     if (!preview) return [];
-    return MOCK_WALLPAPERS.filter(
+    const sameProvider = mockWallpapersForProvider(preview.providerId);
+    const sameSource = sameProvider.filter(
       (wallpaper) =>
         wallpaper.id !== preview.id &&
         (wallpaper.category === preview.category ||
           wallpaper.tags.some((tag) => preview.tags.includes(tag))),
-    ).slice(0, 6);
+    );
+    const pool =
+      sameSource.length >= 6
+        ? sameSource
+        : [
+            ...sameSource,
+            ...sameProvider.filter(
+              (wallpaper) =>
+                wallpaper.id !== preview.id &&
+                !sameSource.some((entry) => entry.id === wallpaper.id),
+            ),
+          ];
+    return pool.slice(0, 6);
   }, [preview]);
 
   useEffect(() => {
@@ -102,6 +121,19 @@ export function WallpaperPreview() {
     startDownload(preview);
   };
 
+  const searchByTag = (tag: string) => {
+    resetFilters();
+    commitSearch(tag);
+    recordSearch(tag, providers);
+    closePreview();
+    navigate("/");
+    window.setTimeout(() => {
+      document
+        .getElementById("results")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 140);
+  };
+
   return (
     <AnimatePresence>
       {preview && provider && (
@@ -126,13 +158,13 @@ export function WallpaperPreview() {
             exit={{ opacity: 0, scale: 0.975, y: 12 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             className={cn(
-              "relative z-10 flex h-[94dvh] max-h-[94dvh] w-full max-w-[1900px] flex-col overflow-hidden rounded-[26px] 2xl:max-w-[2200px]",
+              "relative z-10 flex h-[min(88dvh,760px)] max-h-[88dvh] w-full max-w-[1040px] flex-col overflow-hidden rounded-[26px]",
               "border border-white/[0.1] bg-ink-900/80 shadow-[0_60px_140px_-40px_rgba(0,0,0,0.95)] backdrop-blur-3xl",
               "lg:flex-row",
             )}
           >
             {/* image stage */}
-            <div className="relative flex h-[46dvh] flex-none items-center justify-center overflow-hidden bg-black/35 lg:h-full lg:min-h-0 lg:flex-1">
+            <div className="relative flex h-[42dvh] flex-none items-center justify-center overflow-hidden bg-black/35 lg:h-full lg:min-h-0 lg:flex-1">
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 opacity-70 blur-3xl"
@@ -158,7 +190,7 @@ export function WallpaperPreview() {
                 src={preview.originalUrl}
                 alt={preview.title}
                 onLoad={() => setImageLoaded(true)}
-                className="absolute inset-0 h-full w-full object-contain"
+                className="absolute inset-0 h-full w-full object-contain p-2 sm:p-4"
               />
 
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
@@ -182,7 +214,7 @@ export function WallpaperPreview() {
             {/* details panel */}
             <div
               ref={panelRef}
-              className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto border-t border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-transparent lg:w-[392px] lg:flex-none lg:border-l lg:border-t-0"
+              className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto border-t border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-transparent lg:w-[360px] lg:flex-none lg:border-l lg:border-t-0"
             >
               <div className="flex items-start justify-between gap-3 px-6 pb-5 pt-6">
                 <div className="min-w-0">
@@ -360,19 +392,31 @@ export function WallpaperPreview() {
               </div>
 
               <div className="px-6 pt-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-mist-600">
-                  Tags
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-mist-600">
+                    Tags
+                  </p>
+                  <span className="text-[9.5px] text-mist-600">
+                    from {provider.name} · click to search
+                  </span>
+                </div>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {Array.from(
-                    new Set([preview.category, ...preview.tags].filter(Boolean)),
+                    new Set(
+                      [preview.category, ...preview.tags]
+                        .filter(Boolean)
+                        .map((tag) => tag.trim()),
+                    ),
                   ).map((tag) => (
-                    <span
+                    <button
                       key={tag}
-                      className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11px] text-mist-400"
+                      type="button"
+                      onClick={() => searchByTag(tag)}
+                      title={`Search ${provider.name} for “${tag}”`}
+                      className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11px] text-mist-400 transition-all duration-200 hover:border-accent/35 hover:bg-accent/[0.1] hover:text-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                     >
                       {tag}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>
