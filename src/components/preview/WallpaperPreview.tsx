@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { mockWallpapersForProvider } from "@/lib/mock-data";
+import { MOCK_WALLPAPERS } from "@/lib/mock-data";
 import {
   aspectRatio,
   cn,
@@ -40,7 +40,6 @@ export function WallpaperPreview() {
   const openPreview = useAppStore((state) => state.openPreview);
   const commitSearch = useAppStore((state) => state.commitSearch);
   const resetFilters = useAppStore((state) => state.resetFilters);
-  const providers = useAppStore((state) => state.providers);
   const startDownload = useDownloadStore((state) => state.startDownload);
   const toggleFavorite = useLibraryStore((state) => state.toggleFavorite);
   const favorites = useLibraryStore((state) => state.favorites);
@@ -63,8 +62,7 @@ export function WallpaperPreview() {
 
   const related = useMemo(() => {
     if (!preview) return [];
-    const sameProvider = mockWallpapersForProvider(preview.providerId);
-    const sameSource = sameProvider.filter(
+    const sameSource = MOCK_WALLPAPERS.filter(
       (wallpaper) =>
         wallpaper.id !== preview.id &&
         (wallpaper.category === preview.category ||
@@ -75,7 +73,7 @@ export function WallpaperPreview() {
         ? sameSource
         : [
             ...sameSource,
-            ...sameProvider.filter(
+            ...MOCK_WALLPAPERS.filter(
               (wallpaper) =>
                 wallpaper.id !== preview.id &&
                 !sameSource.some((entry) => entry.id === wallpaper.id),
@@ -124,7 +122,7 @@ export function WallpaperPreview() {
   const searchByTag = (tag: string) => {
     resetFilters();
     commitSearch(tag);
-    recordSearch(tag, providers);
+    recordSearch(tag);
     closePreview();
     navigate("/");
     window.setTimeout(() => {
@@ -244,7 +242,7 @@ export function WallpaperPreview() {
 
                 <button
                   onClick={closePreview}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-mist-400 transition-colors hover:bg-white/[0.08] hover:text-mist-100"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-mist-400 transition-all hover:bg-white/[0.08] hover:text-mist-100 active:scale-90"
                   aria-label="Close preview"
                 >
                   <X className="h-4 w-4" />
@@ -271,7 +269,7 @@ export function WallpaperPreview() {
                   <button
                     onClick={() => toggleFavorite(preview)}
                     className={cn(
-                      "grid h-11 w-11 place-items-center rounded-xl border transition-all duration-200",
+                      "grid h-11 w-11 place-items-center rounded-xl border transition-all duration-200 active:scale-90",
                       favorite
                         ? "border-rose/35 bg-rose/15 text-rose"
                         : "border-white/10 bg-white/[0.04] text-mist-300 hover:bg-white/[0.08] hover:text-mist-100",
@@ -288,7 +286,7 @@ export function WallpaperPreview() {
                     href={preview.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-mist-300 transition-colors hover:bg-white/[0.08] hover:text-mist-100"
+                    className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-mist-300 transition-all hover:bg-white/[0.08] hover:text-mist-100 active:scale-90"
                     aria-label="Open original source"
                   >
                     <ArrowUpRight className="h-[18px] w-[18px]" strokeWidth={1.9} />
@@ -297,7 +295,7 @@ export function WallpaperPreview() {
                     <button
                       onClick={() => setCollectionsOpen((value) => !value)}
                       className={cn(
-                        "grid h-11 w-11 place-items-center rounded-xl border transition-all duration-200",
+                        "grid h-11 w-11 place-items-center rounded-xl border transition-all duration-200 active:scale-90",
                         collectionsOpen
                           ? "border-white/20 bg-white/[0.1] text-mist-100"
                           : "border-white/10 bg-white/[0.04] text-mist-300 hover:bg-white/[0.08] hover:text-mist-100",
@@ -413,7 +411,7 @@ export function WallpaperPreview() {
                       type="button"
                       onClick={() => searchByTag(tag)}
                       title={`Search ${provider.name} for “${tag}”`}
-                      className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11px] text-mist-400 transition-all duration-200 hover:border-accent/35 hover:bg-accent/[0.1] hover:text-mist-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                      className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11px] text-mist-400 transition-all duration-200 hover:border-accent/35 hover:bg-accent/[0.1] hover:text-mist-100 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                     >
                       {tag}
                     </button>

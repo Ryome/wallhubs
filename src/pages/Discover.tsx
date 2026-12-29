@@ -6,6 +6,7 @@ import { useAppStore } from "@/stores/use-app-store";
 import { PageShell } from "@/components/layout/PageShell";
 import { FeaturedBento } from "@/components/discover/FeaturedBento";
 import { WallpaperGallery } from "@/components/gallery/WallpaperGallery";
+import { Reveal } from "@/components/motion/Reveal";
 
 export function Discover() {
   const query = useAppStore((state) => state.query);
@@ -16,7 +17,7 @@ export function Discover() {
   const sort = useAppStore((state) => state.sort);
   const clearSearch = useAppStore((state) => state.clearSearch);
   const resetFilters = useAppStore((state) => state.resetFilters);
-  const providers = useAppStore((state) => state.providers);
+  const wallhaven = PROVIDERS[0];
 
   const { data, isFetching, isPlaceholderData } = useWallpaperSearch();
   const total = data?.pages[0]?.total ?? 0;
@@ -42,7 +43,7 @@ export function Discover() {
         <section className="relative">
           <div className="pointer-events-none absolute -left-24 -top-20 h-72 w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(125,140,255,0.16),transparent)] blur-2xl" />
 
-          <div className="relative">
+          <Reveal className="relative">
             <div className="flex items-center gap-2.5">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60" />
@@ -60,31 +61,23 @@ export function Discover() {
             </h1>
 
             <p className="mt-5 max-w-xl text-[14px] leading-relaxed text-mist-400 sm:text-[15px]">
-              Search Wallhaven, Openverse, Unsplash, Pexels and Pixabay in one
-              quiet gallery. Preview every piece in full resolution, then keep
-              only what you love.
+              Search Wallhaven&apos;s deep archive in one quiet gallery. Preview
+              every piece in full resolution, then keep only what you love.
             </p>
 
-            {/* active sources */}
+            {/* active source */}
             <div className="mt-7 flex flex-wrap items-center gap-2">
-              {PROVIDERS.filter((provider) => providers.includes(provider.id)).map(
-                (provider) => (
-                  <span
-                    key={provider.id}
-                    className="flex h-8 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] px-3.5 text-[12px] font-medium text-mist-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                  >
-                    <span
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full bg-gradient-to-br",
-                        provider.accent,
-                      )}
-                    />
-                    {provider.name}
-                  </span>
-                ),
-              )}
+              <span className="flex h-8 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] px-3.5 text-[12px] font-medium text-mist-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full bg-gradient-to-br",
+                    wallhaven.accent,
+                  )}
+                />
+                {wallhaven.name}
+              </span>
               <span className="text-[11.5px] text-mist-600">
-                {providers.length} source{providers.length === 1 ? "" : "s"} active
+                Wallhaven archive · {wallhaven.count} pieces
               </span>
             </div>
 
@@ -98,7 +91,7 @@ export function Discover() {
                     key={entry.id}
                     onClick={() => setCategory(entry.id === "all" ? null : entry.id)}
                     className={cn(
-                      "h-8 shrink-0 rounded-full px-3.5 text-[12px] font-medium transition-all duration-200",
+                      "h-8 shrink-0 rounded-full px-3.5 text-[12px] font-medium transition-all duration-200 active:scale-95",
                       active
                         ? "bg-mist-100 text-ink-950 shadow-[0_8px_24px_-10px_rgba(255,255,255,0.4)]"
                         : "text-mist-400 hover:bg-white/[0.05] hover:text-mist-200",
@@ -134,12 +127,12 @@ export function Discover() {
                 </span>
               </div>
             )}
-          </div>
+          </Reveal>
         </section>
 
         {/* Featured */}
         {!isFiltering && (
-          <section className="mt-14 sm:mt-16">
+          <Reveal className="mt-14 sm:mt-16" delay={0.05}>
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -155,11 +148,11 @@ export function Discover() {
             </div>
 
             <FeaturedBento />
-          </section>
+          </Reveal>
         )}
 
         {/* Gallery */}
-        <section
+        <Reveal
           id="results"
           className={cn("scroll-mt-28", isFiltering ? "mt-10" : "mt-14 sm:mt-16")}
         >
@@ -198,7 +191,7 @@ export function Discover() {
           </div>
 
           <WallpaperGallery />
-        </section>
+        </Reveal>
       </PageShell>
     </>
   );

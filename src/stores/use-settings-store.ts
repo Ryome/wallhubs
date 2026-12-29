@@ -17,9 +17,6 @@ const defaults: AppSettings = {
   reduceMotion: false,
   confirmBeforeDownload: false,
   wallhavenApiKey: "",
-  unsplashApiKey: "",
-  pexelsApiKey: "",
-  pixabayApiKey: "",
   purity: ["sfw"],
 };
 
@@ -82,11 +79,18 @@ export const useSettingsStore = create<SettingsState>()(
         const saved = (persisted as Partial<SettingsState> | undefined)?.settings;
         const merged = { ...defaults, ...saved } as AppSettings & {
           wallhavenNsfw?: unknown;
+          unsplashApiKey?: unknown;
+          pexelsApiKey?: unknown;
+          pixabayApiKey?: unknown;
         };
         // Purity is a global preference; never let an old/empty value disable
         // every Wallhaven classification. `wallhavenNsfw` was replaced by the
-        // three-way purity list, so drop it from older snapshots.
+        // three-way purity list, so drop it from older snapshots. Per-provider
+        // keys from the old multi-source build are no longer used.
         delete merged.wallhavenNsfw;
+        delete merged.unsplashApiKey;
+        delete merged.pexelsApiKey;
+        delete merged.pixabayApiKey;
         const hasSavedPurity =
           Array.isArray(saved?.purity) && saved.purity.length > 0;
         if (!hasSavedPurity) {

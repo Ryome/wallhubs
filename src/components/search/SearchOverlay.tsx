@@ -36,10 +36,7 @@ export function SearchOverlay() {
   const clearSearch = useAppStore((state) => state.clearSearch);
   const setCategory = useAppStore((state) => state.setCategory);
   const openPreview = useAppStore((state) => state.openPreview);
-  const providers = useAppStore((state) => state.providers);
-  const activeProviderNames = PROVIDERS.filter((provider) =>
-    providers.includes(provider.id),
-  ).map((provider) => provider.name);
+  const sourceName = PROVIDERS[0].name;
   const [value, setValue] = useState("");
 
   const history = useLibraryStore((state) => state.history);
@@ -103,7 +100,7 @@ export function SearchOverlay() {
       return;
     }
     commitSearch(trimmed);
-    recordSearch(trimmed, providers);
+    recordSearch(trimmed);
     closeSearch();
     navigate("/");
     window.setTimeout(() => {
@@ -168,7 +165,7 @@ export function SearchOverlay() {
                 ref={inputRef}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
-                placeholder="Search all sources — moods, tags, artists…"
+                placeholder="Search Wallhaven — moods, tags, artists…"
                 aria-label="Search wallpapers"
                 className="h-8 min-w-0 flex-1 bg-transparent text-[15px] tracking-[-0.01em] text-mist-100 placeholder:text-mist-600 focus:outline-none"
               />
@@ -192,7 +189,7 @@ export function SearchOverlay() {
               <button
                 type="submit"
                 aria-label="Search"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-ink-950 transition-colors hover:bg-mist-100"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-ink-950 transition-all hover:bg-mist-100 active:scale-90"
               >
                 <CornerDownLeft className="h-4 w-4" strokeWidth={2.2} />
               </button>
@@ -203,14 +200,14 @@ export function SearchOverlay() {
                 <div className="px-3 pt-3">
                   <button
                     onClick={() => goToResults(value)}
-                    className="group flex w-full items-center gap-3 rounded-xl border border-accent/20 bg-accent/[0.08] px-3 py-2.5 text-left transition-colors hover:border-accent/35 hover:bg-accent/[0.12]"
+                    className="group flex w-full items-center gap-3 rounded-xl border border-accent/20 bg-accent/[0.08] px-3 py-2.5 text-left transition-all hover:border-accent/35 hover:bg-accent/[0.12] active:scale-[0.99]"
                   >
                     <span className="grid h-8 w-8 place-items-center rounded-lg border border-accent/25 bg-accent/15 text-accent">
                       <Search className="h-3.5 w-3.5" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium text-mist-100">
-                        Search {activeProviderNames.join(", ")} for “{value.trim()}”
+                        Search {sourceName} for “{value.trim()}”
                       </span>
                       <span className="block text-[10.5px] text-mist-500">
                         Full-res results, tags, filters and previews
@@ -304,7 +301,7 @@ export function SearchOverlay() {
                           setValue(trend);
                           goToResults(trend);
                         }}
-                        className="flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 text-[12px] text-mist-400 transition-all duration-200 hover:border-white/15 hover:bg-white/[0.06] hover:text-mist-100"
+                        className="flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 text-[12px] text-mist-400 transition-all duration-200 hover:border-white/15 hover:bg-white/[0.06] hover:text-mist-100 active:scale-95"
                       >
                         <TrendingUp className="h-3 w-3 text-accent/70" />
                         {trend}
@@ -334,9 +331,7 @@ export function SearchOverlay() {
             <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2.5 text-[10.5px] text-mist-600">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="h-3 w-3 text-sand" />
-                {activeProviderNames.length} source
-                {activeProviderNames.length === 1 ? "" : "s"} active:{" "}
-                {activeProviderNames.join(" · ")}
+                Powered by {sourceName}
               </span>
               <span className="hidden items-center gap-2 sm:flex">
                 <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-sans text-[9.5px] text-mist-500">

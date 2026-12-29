@@ -1,12 +1,11 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, KeyRound, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { RotateCcw, ShieldCheck, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CATEGORIES, PROVIDERS } from "@/lib/mock-data";
+import { CATEGORIES } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import type { SortKey } from "@/types";
 import { useAppStore } from "@/stores/use-app-store";
-import { useSettingsStore } from "@/stores/use-settings-store";
 import { useWallpaperSearch } from "@/hooks/use-wallpapers";
 import { Button } from "@/components/ui/button";
 
@@ -42,7 +41,7 @@ function Chip({
     <button
       onClick={onClick}
       className={cn(
-        "h-8 rounded-lg border px-3 text-[12.5px] font-medium transition-all duration-200",
+        "h-8 rounded-lg border px-3 text-[12.5px] font-medium transition-all duration-200 active:scale-95",
         active
           ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
           : "border-white/[0.06] bg-white/[0.02] text-mist-400 hover:border-white/12 hover:text-mist-200",
@@ -76,10 +75,7 @@ export function GalleryFilters({
   const setMinWidth = useAppStore((state) => state.setMinWidth);
   const category = useAppStore((state) => state.category);
   const setCategory = useAppStore((state) => state.setCategory);
-  const providers = useAppStore((state) => state.providers);
-  const toggleProvider = useAppStore((state) => state.toggleProvider);
   const resetFilters = useAppStore((state) => state.resetFilters);
-  const settings = useSettingsStore((state) => state.settings);
 
   const { data, isFetching } = useWallpaperSearch();
   const resultCount = data?.pages[0]?.total ?? 0;
@@ -93,15 +89,11 @@ export function GalleryFilters({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  const defaultProviders = providers.length === 2 &&
-    providers.includes("wallhaven") &&
-    providers.includes("openverse");
   const activeCount =
     (aspect ? 1 : 0) +
     (minWidth ? 1 : 0) +
     (category ? 1 : 0) +
-    (sort !== "relevance" ? 1 : 0) +
-    (defaultProviders ? 0 : 1);
+    (sort !== "relevance" ? 1 : 0);
 
   return (
     <AnimatePresence>
@@ -134,7 +126,7 @@ export function GalleryFilters({
               </div>
               <button
                 onClick={onClose}
-                className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-mist-400 transition-colors hover:bg-white/[0.07] hover:text-mist-100"
+                className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-mist-400 transition-all hover:bg-white/[0.07] hover:text-mist-100 active:scale-90"
                 aria-label="Close filters"
               >
                 <X className="h-4 w-4" />
@@ -230,69 +222,17 @@ export function GalleryFilters({
                 </Link>
               </section>
               <section>
-                <SectionLabel>Sources</SectionLabel>
-                <div className="space-y-1.5">
-                  {PROVIDERS.map((provider) => {
-                    const active = providers.includes(provider.id);
-                    const keyValue = provider.keyField
-                      ? settings[provider.keyField]
-                      : "";
-                    const keyMissing =
-                      provider.requiresKey && !keyValue.trim();
-                    return (
-                      <button
-                        key={provider.id}
-                        type="button"
-                        onClick={() => toggleProvider(provider.id)}
-                        aria-pressed={active}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200",
-                          active
-                            ? "border-white/[0.12] bg-white/[0.06]"
-                            : "border-white/[0.06] bg-white/[0.02] hover:border-white/10 hover:bg-white/[0.04]",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "h-6 w-6 shrink-0 rounded-full bg-gradient-to-br ring-1 ring-inset ring-white/20",
-                            provider.accent,
-                          )}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[12.5px] font-medium text-mist-200">
-                            {provider.name}
-                          </span>
-                          <span className="flex items-center gap-1 text-[10px] text-mist-600">
-                            {keyMissing ? (
-                              <>
-                                <KeyRound className="h-2.5 w-2.5 text-amber-400/80" />
-                                <span className="text-amber-400/80">
-                                  Free API key needed · add in Settings
-                                </span>
-                              </>
-                            ) : (
-                              <span>{provider.tagline}</span>
-                            )}
-                          </span>
-                        </span>
-                        <span
-                          className={cn(
-                            "grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border transition-colors",
-                            active
-                              ? "border-accent/60 bg-accent/80"
-                              : "border-white/15 bg-white/[0.03]",
-                          )}
-                        >
-                          {active && (
-                            <Check
-                              className="h-2.5 w-2.5 text-ink-950"
-                              strokeWidth={3}
-                            />
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <SectionLabel>Source</SectionLabel>
+                <div className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
+                  <span className="h-6 w-6 shrink-0 rounded-full bg-gradient-to-br from-[#8b9cff] via-[#a78bfa] to-[#5eead4] ring-1 ring-inset ring-white/20" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12.5px] font-medium text-mist-200">
+                      Wallhaven
+                    </span>
+                    <span className="block text-[10px] text-mist-600">
+                      The deep archive · always on
+                    </span>
+                  </span>
                 </div>
               </section>
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -21,7 +22,6 @@ import {
 import { MOCK_WALLPAPERS, PROVIDERS } from "@/lib/mock-data";
 import { cn, filenameFor, formatBytes } from "@/lib/utils";
 import type { AppSettings, Purity } from "@/types";
-import { useAppStore } from "@/stores/use-app-store";
 import { useSettingsStore } from "@/stores/use-settings-store";
 import { useLibraryStore } from "@/stores/use-library-store";
 import { useDownloadStore } from "@/stores/use-download-store";
@@ -42,7 +42,13 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="surface-card overflow-hidden rounded-3xl">
+    <motion.section
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12, margin: "0px 0px -40px 0px" }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="surface-card overflow-hidden rounded-3xl"
+    >
       <div className="flex items-start gap-3 border-b border-white/[0.055] px-5 py-4 sm:px-6">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-mist-300">
           <Icon className="h-4 w-4" strokeWidth={1.8} />
@@ -55,7 +61,7 @@ function Section({
         </div>
       </div>
       <div className="divide-y divide-white/[0.045]">{children}</div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -105,7 +111,7 @@ function Toggle({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-6 w-10 rounded-full border transition-colors duration-300",
+        "relative h-6 w-10 rounded-full border transition-all duration-300 active:scale-95",
         checked
           ? "border-accent/40 bg-accent/80"
           : "border-white/10 bg-white/[0.08]",
@@ -138,8 +144,6 @@ export function Settings() {
   const settings = useSettingsStore((state) => state.settings);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const resetSettings = useSettingsStore((state) => state.resetSettings);
-  const providers = useAppStore((state) => state.providers);
-  const toggleProvider = useAppStore((state) => state.toggleProvider);
   const push = useToastStore((state) => state.push);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmLibrary, setConfirmLibrary] = useState(false);
@@ -349,7 +353,7 @@ export function Settings() {
                   key={theme.id}
                   onClick={() => updateSettings({ theme: theme.id })}
                   className={cn(
-                    "h-8 rounded-lg border px-3 text-[12px] font-medium transition-all",
+                    "h-8 rounded-lg border px-3 text-[12px] font-medium transition-all active:scale-95",
                     settings.theme === theme.id
                       ? "border-white/20 bg-white/[0.1] text-white"
                       : "border-white/[0.07] bg-white/[0.02] text-mist-400 hover:border-white/15 hover:text-mist-200",
@@ -487,56 +491,27 @@ export function Settings() {
 
         <Section
           icon={Sparkles}
-          title="Providers"
-          description="Choose which sources feed the gallery. Mix and match freely — the layout normalizes every provider."
+          title="Source"
+          description="Wallflow pulls every wallpaper from Wallhaven. The layout normalizes its data for a consistent gallery."
         >
-          {PROVIDERS.map((provider) => {
-            const active = providers.includes(provider.id);
-            const keyValue = provider.keyField
-              ? settings[provider.keyField]
-              : "";
-            const configured = !provider.requiresKey || keyValue.trim().length > 0;
-            return (
-              <Row
-                key={provider.id}
-                title={provider.name}
-                description={`${provider.tagline} · ${provider.count} pieces · ${provider.description}`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.08em]",
-                      configured
-                        ? "border-mint/20 bg-mint/[0.07] text-mint"
-                        : "border-amber-400/25 bg-amber-400/[0.07] text-amber-300",
-                    )}
-                  >
-                    {configured ? (
-                      <>
-                        <Check className="h-3 w-3" />
-                        {provider.requiresKey ? "Key saved" : "Ready"}
-                      </>
-                    ) : (
-                      <>
-                        <KeyRound className="h-3 w-3" />
-                        Key needed
-                      </>
-                    )}
-                  </span>
-                  <Toggle
-                    checked={active}
-                    onChange={() => toggleProvider(provider.id)}
-                  />
-                </div>
-              </Row>
-            );
-          })}
+          {PROVIDERS.map((provider) => (
+            <Row
+              key={provider.id}
+              title={provider.name}
+              description={`${provider.tagline} · ${provider.count} pieces · ${provider.description}`}
+            >
+              <span className="flex items-center gap-1.5 rounded-full border border-mint/20 bg-mint/[0.07] px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.08em] text-mint">
+                <Check className="h-3 w-3" />
+                Active
+              </span>
+            </Row>
+          ))}
         </Section>
 
         <Section
           icon={KeyRound}
-          title="API keys"
-          description="All keys are free. Openverse needs none; Wallhaven's key is optional."
+          title="API key"
+          description="Only Wallhaven is used. Its API key is optional."
         >
           {PROVIDERS.filter((provider) => provider.keyField).map((provider) => {
             const field = provider.keyField!;
@@ -545,11 +520,7 @@ export function Settings() {
               <Row
                 key={provider.id}
                 title={`${provider.name} API key`}
-                description={
-                  provider.id === "wallhaven"
-                    ? "Optional — unlocks Sketchy/NSFW results and higher rate limits."
-                    : `Free API key required to search ${provider.name}.`
-                }
+                description="Optional — unlocks Sketchy/NSFW results and higher rate limits."
                 stacked
               >
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -571,7 +542,7 @@ export function Settings() {
                       href={provider.keyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 text-[11.5px] font-medium text-mist-300 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/[0.09] bg-white/[0.04] px-3 text-[11.5px] font-medium text-mist-300 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white active:scale-95"
                     >
                       {provider.keyLabel ?? "Get free key"}
                       <ArrowUpRight className="h-3 w-3" />
@@ -596,7 +567,7 @@ export function Settings() {
         >
           <Row
             title="Allowed content"
-            description="Sketchy and NSFW apply to Wallhaven and need a Wallhaven API key. Other providers stay family-friendly."
+            description="Sketchy and NSFW are fetched from Wallhaven and need a Wallhaven API key."
             stacked
           >
             <div className="flex flex-wrap gap-1.5">
@@ -608,7 +579,7 @@ export function Settings() {
                     onClick={() => togglePurity(option.id)}
                     aria-pressed={active}
                     className={cn(
-                      "flex h-9 items-center gap-2 rounded-lg border px-3 text-[12px] font-medium transition-all duration-200",
+                      "flex h-9 items-center gap-2 rounded-lg border px-3 text-[12px] font-medium transition-all duration-200 active:scale-95",
                       active
                         ? "border-white/20 bg-white/[0.1] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
                         : "border-white/[0.07] bg-white/[0.02] text-mist-400 hover:border-white/15 hover:text-mist-200",

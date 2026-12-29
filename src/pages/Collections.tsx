@@ -21,6 +21,7 @@ import { useToastStore } from "@/stores/use-toast-store";
 import { PageShell } from "@/components/layout/PageShell";
 import { Button } from "@/components/ui/button";
 import { MasonryGrid } from "@/components/gallery/MasonryGrid";
+import { Reveal } from "@/components/motion/Reveal";
 
 function CollectionCover({
   covers,
@@ -80,7 +81,7 @@ function CollectionCard({
   return (
     <button
       onClick={onClick}
-      className="group text-left focus-visible:outline-none"
+      className="group text-left transition-transform duration-200 focus-visible:outline-none active:scale-[0.985]"
     >
       <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] border border-white/[0.07] shadow-[0_24px_60px_-38px_rgba(0,0,0,0.95)] transition-all duration-500 group-hover:border-white/[0.16] group-hover:shadow-[0_36px_80px_-38px_rgba(0,0,0,1)]">
         <CollectionCover covers={collection.cover} />
@@ -363,7 +364,7 @@ export function Collections() {
     () => ({
       id: "favorites",
       name: "Favorites",
-      description: "Everything you hearted across every source.",
+      description: "Everything you hearted from Wallhaven.",
       cover: favorites.slice(0, 3).map((item) => item.thumbnailUrl),
       items: favorites,
       createdAt: Date.now(),
@@ -396,7 +397,7 @@ export function Collections() {
           </Button>
         </header>
 
-        <section className="mt-10">
+        <Reveal className="mt-10">
           <div className="mb-4 flex items-center gap-2">
             <Heart className="h-3.5 w-3.5 text-rose" fill="currentColor" />
             <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-mist-400">
@@ -420,7 +421,7 @@ export function Collections() {
 
             <button
               onClick={() => setNewOpen(true)}
-              className="group text-left focus-visible:outline-none"
+              className="group text-left transition-transform duration-200 focus-visible:outline-none active:scale-[0.985]"
             >
               <div className="grid aspect-[4/3] place-items-center rounded-[20px] border border-dashed border-white/[0.1] bg-white/[0.015] transition-all duration-300 group-hover:border-white/20 group-hover:bg-white/[0.035]">
                 <div className="flex flex-col items-center">
@@ -437,9 +438,9 @@ export function Collections() {
               </p>
             </button>
           </div>
-        </section>
+        </Reveal>
 
-        <section className="mt-14 grid gap-4 md:grid-cols-3">
+        <Reveal className="mt-14 grid gap-4 md:grid-cols-3" delay={0.06}>
           {[
             {
               label: "Saved locally",
@@ -449,7 +450,7 @@ export function Collections() {
             {
               label: "Saved pieces",
               value: `${favorites.length + collections.reduce((s, c) => s + c.items.length, 0)}`,
-              hint: "Across every source",
+              hint: "From Wallhaven",
             },
             {
               label: "Ready to export",
@@ -470,7 +471,7 @@ export function Collections() {
               <p className="mt-0.5 text-[11px] text-mist-500">{stat.hint}</p>
             </div>
           ))}
-        </section>
+        </Reveal>
       </PageShell>
 
       <AnimatePresence>

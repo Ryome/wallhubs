@@ -1,4 +1,3 @@
-use futures_util::future::join_all;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -10,18 +9,12 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::AsyncWriteExt;
 
 const WALLHAVEN_API: &str = "https://wallhaven.cc/api/v1";
-const OPENVERSE_API: &str = "https://api.openverse.org/v1";
-const UNSPLASH_API: &str = "https://api.unsplash.com";
-const PEXELS_API: &str = "https://api.pexels.com/v1";
-const PIXABAY_API: &str = "https://pixabay.com/api/";
 const GITHUB_REPO: &str = "xnors32/wallhubs";
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SearchQuery {
     query: Option<String>,
-    #[serde(default)]
-    providers: Vec<String>,
     category: Option<String>,
     sort: Option<String>,
     aspect: Option<String>,
@@ -33,8 +26,6 @@ struct SearchQuery {
     /// `sorting=random`). Keeps paginated random results duplicate-free.
     seed: Option<String>,
     api_key: Option<String>,
-    #[serde(default)]
-    api_keys: HashMap<String, String>,
     page: Option<u32>,
     // Wallhaven always returns 24 results per page; per_page is accepted from
     // the client for forward-compatibility but not forwarded to the API.
@@ -72,15 +63,6 @@ struct SearchResponse {
     total: u64,
     #[serde(default)]
     warnings: Vec<String>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ProviderInfo {
-    id: &'static str,
-    name: &'static str,
-    enabled: bool,
-    implemented: bool,
 }
 
 fn capitalize(value: &str) -> String {
@@ -145,15 +127,6 @@ fn normalize_file_type(raw: &str, url: &str) -> String {
     }
 }
 
-fn clean_title(text: &str, fallback: String) -> String {
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
-        return fallback;
-    }
-    let short: String = trimmed.chars().take(90).collect();
-    capitalize(&short)
-}
-
 /// Accepts provider tags as-is and fills gaps with words from the title/alt
 /// text so every provider exposes at least a few clickable tags.
 fn normalize_tags(mut provided: Vec<String>, fallback_text: &str, category: &str) -> Vec<String> {
@@ -191,74 +164,6 @@ fn normalize_tags(mut provided: Vec<String>, fallback_text: &str, category: &str
     }
     out.truncate(8);
     out
-}
-
-fn aspect_bucket(width: u32, height: u32) -> &'static str {
-    let ratio = width as f64 / height.max(1) as f64;
-    if ratio > 2.1 {
-        "21:9"
-    } else if ratio > 1.7 {
-        "16:9"
-    } else if ratio > 1.5 {
-        "16:10"
-    } else if ratio > 1.2 {
-        "4:3"
-    } else if ratio < 0.85 {
-        "9:16"
-    } else {
-        "1:1"
-    }
-}
-
-fn matches_filters(wallpaper: &Wallpaper, query: &SearchQuery) -> bool {
-    if let Some(min_width) = query.min_width {
-        if wallpaper.width < min_width {
-            return false;
-        }
-    }
-    if let Some(aspect) = query
-        .aspect
-        .as_deref()
-        .map(str::trim)
-        .filter(|aspect| !aspect.is_empty())
-    {
-        if aspect_bucket(wallpaper.width, wallpaper.height) != aspect {
-            return false;
-        }
-    }
-    true
-}
-
-fn orientation_for(aspect: Option<&str>) -> Option<&'static str> {
-    match aspect.map(str::trim) {
-        Some("21:9") | Some("16:9") | Some("16:10") | Some("4:3") => Some("landscape"),
-        Some("9:16") => Some("portrait"),
-        Some("1:1") => Some("square"),
-        _ => None,
-    }
-}
-
-fn effective_term(query: &SearchQuery) -> String {
-    let mut parts: Vec<String> = Vec::new();
-    if let Some(term) = query
-        .query
-        .as_deref()
-        .map(str::trim)
-        .filter(|term| !term.is_empty())
-    {
-        parts.push(term.to_string());
-    }
-    if let Some(category) = query
-        .category
-        .as_deref()
-        .map(str::trim)
-        .filter(|category| !category.is_empty() && *category != "all")
-    {
-        if !parts.iter().any(|part| part.eq_ignore_ascii_case(category)) {
-            parts.push(category.to_string());
-        }
-    }
-    parts.join(" ")
 }
 
 fn to_wallpaper(value: &Value) -> Option<Wallpaper> {
@@ -392,24 +297,12 @@ fn at_least_for(width: u32) -> String {
     format!("{width}x{}", height.max(1))
 }
 
-fn api_key_for<'a>(query: &'a SearchQuery, provider: &str) -> Option<&'a str> {
-    if let Some(key) = query
-        .api_keys
-        .get(provider)
-        .map(String::as_str)
+fn api_key_for(query: &SearchQuery) -> Option<&str> {
+    query
+        .api_key
+        .as_deref()
         .map(str::trim)
         .filter(|key| !key.is_empty())
-    {
-        return Some(key);
-    }
-    if provider == "wallhaven" {
-        return query
-            .api_key
-            .as_deref()
-            .map(str::trim)
-            .filter(|key| !key.is_empty());
-    }
-    None
 }
 
 #[tauri::command]
@@ -418,89 +311,9 @@ async fn search_wallpapers(query: SearchQuery) -> Result<SearchResponse, String>
     search_impl(&query).await
 }
 
-async fn search_provider(
-    provider: &str,
-    query: &SearchQuery,
-    page: u32,
-) -> Result<SearchResponse, String> {
-    match provider {
-        "wallhaven" => search_wallhaven(query, page).await,
-        "openverse" => search_openverse(query, page).await,
-        "unsplash" => search_unsplash(query, page).await,
-        "pexels" => search_pexels(query, page).await,
-        "pixabay" => search_pixabay(query, page).await,
-        other => Err(format!("Unknown provider: {other}")),
-    }
-}
-
 async fn search_impl(query: &SearchQuery) -> Result<SearchResponse, String> {
     let page = query.page.unwrap_or(1).max(1);
-    let mut requested: Vec<String> = Vec::new();
-    for provider in &query.providers {
-        let trimmed = provider.trim().to_ascii_lowercase();
-        if !trimmed.is_empty() && !requested.contains(&trimmed) {
-            requested.push(trimmed);
-        }
-    }
-    if requested.is_empty() {
-        requested.push("wallhaven".to_string());
-    }
-
-    let futures = requested.iter().map(|provider| {
-        let provider = provider.clone();
-        async move {
-            let result = search_provider(&provider, query, page).await;
-            (provider, result)
-        }
-    });
-    let results = join_all(futures).await;
-
-    let mut successes: Vec<SearchResponse> = Vec::new();
-    let mut warnings: Vec<String> = Vec::new();
-    for (_provider, result) in results {
-        match result {
-            Ok(response) => successes.push(response),
-            Err(error) => {
-                if !warnings.iter().any(|warning| warning == &error) {
-                    warnings.push(error);
-                }
-            }
-        }
-    }
-
-    if successes.is_empty() {
-        if warnings.is_empty() {
-            return Err("No providers selected".to_string());
-        }
-        return Err(warnings.join(" · "));
-    }
-
-    // Interleave providers so a mixed feed stays visually varied instead of
-    // grouping every result from one source at the top.
-    let longest = successes
-        .iter()
-        .map(|response| response.items.len())
-        .max()
-        .unwrap_or(0);
-    let mut items: Vec<Wallpaper> = Vec::new();
-    for index in 0..longest {
-        for response in &successes {
-            if let Some(item) = response.items.get(index) {
-                items.push(item.clone());
-            }
-        }
-    }
-
-    let total = successes.iter().map(|response| response.total).sum();
-    let has_more = successes.iter().any(|response| response.has_more);
-
-    Ok(SearchResponse {
-        items,
-        page,
-        has_more,
-        total,
-        warnings,
-    })
+    search_wallhaven(query, page).await
 }
 
 async fn search_wallhaven(query: &SearchQuery, page: u32) -> Result<SearchResponse, String> {
@@ -595,7 +408,7 @@ async fn search_wallhaven(query: &SearchQuery, page: u32) -> Result<SearchRespon
         request = request.query(&[("atleast", at_least_for(min_width))]);
     }
 
-    let response = with_api_key(request, api_key_for(query, "wallhaven"))
+    let response = with_api_key(request, api_key_for(query))
         .send()
         .await
         .map_err(|error| format!("Wallhaven request failed: {error}"))?;
@@ -633,525 +446,10 @@ async fn search_wallhaven(query: &SearchQuery, page: u32) -> Result<SearchRespon
     })
 }
 
-fn openverse_to_wallpaper(value: &Value, query: &SearchQuery) -> Option<Wallpaper> {
-    let raw_id = value["id"].as_str()?.to_string();
-    let original = value["url"].as_str()?.to_string();
-    let thumbnail = value["thumbnail"]
-        .as_str()
-        .filter(|thumb| !thumb.trim().is_empty())
-        .unwrap_or(&original)
-        .to_string();
-    let width = value["width"].as_u64().unwrap_or(0) as u32;
-    let height = value["height"].as_u64().unwrap_or(0) as u32;
-    let (width, height) = safe_dimensions(width, height);
-    let title = clean_title(
-        value["title"].as_str().unwrap_or(""),
-        format!("Openverse {}", &raw_id[..raw_id.len().min(8)]),
-    );
-    let category = query
-        .category
-        .clone()
-        .or_else(|| value["category"].as_str().map(str::to_string))
-        .unwrap_or_else(|| "photography".to_string());
-    let provided_tags = value["tags"]
-        .as_array()
-        .map(|tags| {
-            tags.iter()
-                .filter_map(|tag| tag["name"].as_str().map(str::to_string))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    let source = value["foreign_landing_url"]
-        .as_str()
-        .or_else(|| value["detail_url"].as_str())
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("https://openverse.org/image/{raw_id}"));
-    let normalized_tags = normalize_tags(provided_tags, &title, &category);
-
-    Some(Wallpaper {
-        id: format!("openverse-{raw_id}"),
-        provider_id: "openverse".to_string(),
-        title,
-        description: value["description"].as_str().map(str::to_string),
-        thumbnail_url: thumbnail.clone(),
-        preview_url: thumbnail,
-        original_url: original.clone(),
-        width,
-        height,
-        file_size: value["filesize"].as_u64().unwrap_or(0),
-        file_type: normalize_file_type(value["filetype"].as_str().unwrap_or(""), &original),
-        author_name: value["creator"]
-            .as_str()
-            .filter(|creator| !creator.trim().is_empty())
-            .unwrap_or("Unknown creator")
-            .to_string(),
-        source_url: source,
-        colors: ensure_colors(Vec::new()),
-        tags: normalized_tags,
-        category,
-    })
-}
-
-async fn search_openverse(query: &SearchQuery, page: u32) -> Result<SearchResponse, String> {
-    let per_page = query.per_page.unwrap_or(24).clamp(1, 20);
-    let term = effective_term(query);
-    let mut request = client()?
-        .get(format!("{OPENVERSE_API}/images/"))
-        .query(&[
-            ("page", page.to_string()),
-            ("page_size", per_page.to_string()),
-            ("mature", "false".to_string()),
-        ]);
-
-    if !term.is_empty() {
-        request = request.query(&[("q", term)]);
-    }
-
-    let response = request
-        .send()
-        .await
-        .map_err(|error| format!("Openverse request failed: {error}"))?;
-
-    if !response.status().is_success() {
-        return Err(format!("Openverse returned HTTP {}", response.status()));
-    }
-
-    let payload: Value = response
-        .json()
-        .await
-        .map_err(|error| format!("Openverse response was invalid: {error}"))?;
-
-    let items = payload["results"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter_map(|entry| openverse_to_wallpaper(entry, query))
-                .filter(|wallpaper| matches_filters(wallpaper, query))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-
-    let current = payload["page"].as_u64().unwrap_or(page as u64) as u32;
-    let page_count = payload["page_count"].as_u64().unwrap_or(current as u64) as u32;
-    let total = payload["result_count"]
-        .as_u64()
-        .unwrap_or(items.len() as u64);
-
-    Ok(SearchResponse {
-        items,
-        page: current,
-        has_more: current < page_count,
-        total,
-        warnings: Vec::new(),
-    })
-}
-
-fn unsplash_to_wallpaper(value: &Value, query: &SearchQuery) -> Option<Wallpaper> {
-    let raw_id = value["id"].as_str()?.to_string();
-    let urls = &value["urls"];
-    let thumb = urls["small"]
-        .as_str()
-        .or_else(|| urls["thumb"].as_str())
-        .or_else(|| urls["regular"].as_str())?;
-    let preview = urls["regular"].as_str().unwrap_or(thumb);
-    let original = urls["full"]
-        .as_str()
-        .or_else(|| urls["raw"].as_str())
-        .unwrap_or(preview);
-    let width = value["width"].as_u64().unwrap_or(0) as u32;
-    let height = value["height"].as_u64().unwrap_or(0) as u32;
-    let (width, height) = safe_dimensions(width, height);
-    let alt = value["alt_description"]
-        .as_str()
-        .or_else(|| value["description"].as_str())
-        .unwrap_or("");
-    let title = clean_title(alt, format!("Unsplash {raw_id}"));
-    let category = query
-        .category
-        .clone()
-        .unwrap_or_else(|| "photography".to_string());
-    let provided_tags = value["tags"]
-        .as_array()
-        .map(|tags| {
-            tags.iter()
-                .filter_map(|tag| {
-                    tag["title"]
-                        .as_str()
-                        .or_else(|| tag["name"].as_str())
-                        .map(str::to_string)
-                })
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    let color = value["color"].as_str().unwrap_or("").to_string();
-    let source = value["links"]["html"]
-        .as_str()
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("https://unsplash.com/photos/{raw_id}"));
-
-    Some(Wallpaper {
-        id: format!("unsplash-{raw_id}"),
-        provider_id: "unsplash".to_string(),
-        title,
-        description: value["description"].as_str().map(str::to_string),
-        thumbnail_url: thumb.to_string(),
-        preview_url: preview.to_string(),
-        original_url: original.to_string(),
-        width,
-        height,
-        file_size: 0,
-        file_type: normalize_file_type("", original),
-        author_name: value["user"]["name"]
-            .as_str()
-            .or_else(|| value["user"]["username"].as_str())
-            .unwrap_or("Unknown photographer")
-            .to_string(),
-        source_url: source,
-        colors: ensure_colors(vec![color]),
-        tags: normalize_tags(provided_tags, alt, &category),
-        category,
-    })
-}
-
-async fn search_unsplash(query: &SearchQuery, page: u32) -> Result<SearchResponse, String> {
-    let key = api_key_for(query, "unsplash").ok_or_else(|| {
-        "Unsplash needs a free API key — add it in Settings → API Keys.".to_string()
-    })?;
-    let term = effective_term(query);
-    let per_page = query.per_page.unwrap_or(24).clamp(1, 30);
-    let sorting = query.sort.as_deref().unwrap_or("relevance");
-    let searching = !term.is_empty();
-
-    let mut request = if searching {
-        client()?
-            .get(format!("{UNSPLASH_API}/search/photos"))
-            .query(&[
-                ("query", term),
-                ("page", page.to_string()),
-                ("per_page", per_page.to_string()),
-            ])
-    } else {
-        client()?.get(format!("{UNSPLASH_API}/photos")).query(&[
-            ("page", page.to_string()),
-            ("per_page", per_page.to_string()),
-        ])
-    };
-
-    if searching {
-        let order = match sorting {
-            "latest" => "latest",
-            "popular" => "popular",
-            _ => "relevant",
-        };
-        request = request.query(&[("order_by", order.to_string())]);
-    } else {
-        let order = match sorting {
-            "popular" => "popular",
-            _ => "latest",
-        };
-        request = request.query(&[("order_by", order.to_string())]);
-    }
-
-    if let Some(orientation) = orientation_for(query.aspect.as_deref()) {
-        request = request.query(&[("orientation", orientation.to_string())]);
-    }
-
-    let response = request
-        .header("Authorization", format!("Client-ID {key}"))
-        .header("Accept-Version", "v1")
-        .send()
-        .await
-        .map_err(|error| format!("Unsplash request failed: {error}"))?;
-
-    if !response.status().is_success() {
-        return Err(format!("Unsplash returned HTTP {}", response.status()));
-    }
-
-    let payload: Value = response
-        .json()
-        .await
-        .map_err(|error| format!("Unsplash response was invalid: {error}"))?;
-
-    let raw_items = if searching {
-        payload["results"].as_array().cloned().unwrap_or_default()
-    } else {
-        payload.as_array().cloned().unwrap_or_default()
-    };
-
-    let items = raw_items
-        .iter()
-        .filter_map(|entry| unsplash_to_wallpaper(entry, query))
-        .filter(|wallpaper| matches_filters(wallpaper, query))
-        .collect::<Vec<_>>();
-
-    let (has_more, total) = if searching {
-        let last = payload["total_pages"].as_u64().unwrap_or(page as u64) as u32;
-        (
-            page < last,
-            payload["total"].as_u64().unwrap_or(items.len() as u64),
-        )
-    } else {
-        let more = raw_items.len() >= per_page as usize;
-        let total = if more {
-            (page as u64) * per_page as u64 + per_page as u64
-        } else {
-            (page as u64 - 1) * per_page as u64 + raw_items.len() as u64
-        };
-        (more, total)
-    };
-
-    Ok(SearchResponse {
-        items,
-        page,
-        has_more,
-        total,
-        warnings: Vec::new(),
-    })
-}
-
-fn pexels_to_wallpaper(value: &Value, query: &SearchQuery) -> Option<Wallpaper> {
-    let raw_id = value["id"]
-        .as_u64()
-        .map(|id| id.to_string())
-        .or_else(|| value["id"].as_str().map(str::to_string))?;
-    let src = &value["src"];
-    let thumb = src["medium"]
-        .as_str()
-        .or_else(|| src["small"].as_str())
-        .or_else(|| src["tiny"].as_str())?;
-    let preview = src["large"]
-        .as_str()
-        .or_else(|| src["large2x"].as_str())
-        .unwrap_or(thumb);
-    let original = src["original"]
-        .as_str()
-        .or_else(|| src["large2x"].as_str())
-        .unwrap_or(preview);
-    let width = value["width"].as_u64().unwrap_or(0) as u32;
-    let height = value["height"].as_u64().unwrap_or(0) as u32;
-    let (width, height) = safe_dimensions(width, height);
-    let alt = value["alt"].as_str().unwrap_or("");
-    let title = clean_title(alt, format!("Pexels {raw_id}"));
-    let category = query
-        .category
-        .clone()
-        .unwrap_or_else(|| "photography".to_string());
-    let color = value["avg_color"].as_str().unwrap_or("").to_string();
-
-    Some(Wallpaper {
-        id: format!("pexels-{raw_id}"),
-        provider_id: "pexels".to_string(),
-        title,
-        description: None,
-        thumbnail_url: thumb.to_string(),
-        preview_url: preview.to_string(),
-        original_url: original.to_string(),
-        width,
-        height,
-        file_size: 0,
-        file_type: normalize_file_type("", original),
-        author_name: value["photographer"]
-            .as_str()
-            .unwrap_or("Unknown photographer")
-            .to_string(),
-        source_url: value["url"]
-            .as_str()
-            .unwrap_or("https://www.pexels.com")
-            .to_string(),
-        colors: ensure_colors(vec![color]),
-        tags: normalize_tags(Vec::new(), alt, &category),
-        category,
-    })
-}
-
-async fn search_pexels(query: &SearchQuery, page: u32) -> Result<SearchResponse, String> {
-    let key = api_key_for(query, "pexels").ok_or_else(|| {
-        "Pexels needs a free API key — add it in Settings → API Keys.".to_string()
-    })?;
-    let term = effective_term(query);
-    let per_page = query.per_page.unwrap_or(24).clamp(1, 80);
-    let searching = !term.is_empty();
-
-    let mut request = if searching {
-        client()?
-            .get(format!("{PEXELS_API}/search"))
-            .query(&[("query", term)])
-    } else {
-        client()?.get(format!("{PEXELS_API}/curated"))
-    };
-    request = request.query(&[
-        ("page", page.to_string()),
-        ("per_page", per_page.to_string()),
-    ]);
-    if let Some(orientation) = orientation_for(query.aspect.as_deref()) {
-        request = request.query(&[("orientation", orientation.to_string())]);
-    }
-
-    let response = request
-        .header("Authorization", key)
-        .send()
-        .await
-        .map_err(|error| format!("Pexels request failed: {error}"))?;
-
-    if !response.status().is_success() {
-        return Err(format!("Pexels returned HTTP {}", response.status()));
-    }
-
-    let payload: Value = response
-        .json()
-        .await
-        .map_err(|error| format!("Pexels response was invalid: {error}"))?;
-
-    let items = payload["photos"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter_map(|entry| pexels_to_wallpaper(entry, query))
-                .filter(|wallpaper| matches_filters(wallpaper, query))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-
-    let has_next = payload["next_page"].as_u64().is_some();
-    let total = payload["total_results"]
-        .as_u64()
-        .or_else(|| payload["total"].as_u64())
-        .unwrap_or_else(|| (page as u64) * per_page as u64);
-
-    Ok(SearchResponse {
-        items,
-        page,
-        has_more: has_next,
-        total,
-        warnings: Vec::new(),
-    })
-}
-
-fn pixabay_to_wallpaper(value: &Value, query: &SearchQuery) -> Option<Wallpaper> {
-    let raw_id = value["id"]
-        .as_u64()
-        .map(|id| id.to_string())
-        .or_else(|| value["id"].as_str().map(str::to_string))?;
-    let thumb = value["webformatURL"]
-        .as_str()
-        .or_else(|| value["previewURL"].as_str())?;
-    let original = value["largeImageURL"]
-        .as_str()
-        .or_else(|| value["webformatURL"].as_str())
-        .unwrap_or(thumb);
-    let width = value["imageWidth"].as_u64().unwrap_or(0) as u32;
-    let height = value["imageHeight"].as_u64().unwrap_or(0) as u32;
-    let (width, height) = safe_dimensions(width, height);
-    let tags_raw = value["tags"].as_str().unwrap_or("");
-    let title = tags_raw
-        .split(',')
-        .map(str::trim)
-        .find(|tag| !tag.is_empty())
-        .map(|tag| capitalize(tag))
-        .unwrap_or_else(|| format!("Pixabay {raw_id}"));
-    let category = query
-        .category
-        .clone()
-        .unwrap_or_else(|| "photography".to_string());
-    let provided_tags = if tags_raw.trim().is_empty() {
-        Vec::new()
-    } else {
-        vec![tags_raw.to_string()]
-    };
-
-    Some(Wallpaper {
-        id: format!("pixabay-{raw_id}"),
-        provider_id: "pixabay".to_string(),
-        title,
-        description: None,
-        thumbnail_url: thumb.to_string(),
-        preview_url: original.to_string(),
-        original_url: original.to_string(),
-        width,
-        height,
-        file_size: 0,
-        file_type: normalize_file_type("", original),
-        author_name: value["user"].as_str().unwrap_or("Unknown creator").to_string(),
-        source_url: value["pageURL"]
-            .as_str()
-            .unwrap_or("https://pixabay.com")
-            .to_string(),
-        colors: ensure_colors(Vec::new()),
-        tags: normalize_tags(provided_tags, tags_raw, &category),
-        category,
-    })
-}
-
-async fn search_pixabay(query: &SearchQuery, page: u32) -> Result<SearchResponse, String> {
-    let key = api_key_for(query, "pixabay").ok_or_else(|| {
-        "Pixabay needs a free API key — add it in Settings → API Keys.".to_string()
-    })?;
-    let term = effective_term(query);
-    let per_page = query.per_page.unwrap_or(24).clamp(3, 200);
-    let sorting = query.sort.as_deref().unwrap_or("relevance");
-
-    let mut request = client()?.get(PIXABAY_API).query(&[
-        ("key", key.to_string()),
-        ("page", page.to_string()),
-        ("per_page", per_page.to_string()),
-        ("image_type", "photo".to_string()),
-        ("safesearch", "true".to_string()),
-    ]);
-    if !term.is_empty() {
-        request = request.query(&[("q", term)]);
-    }
-    match sorting {
-        "latest" => request = request.query(&[("order", "latest".to_string())]),
-        "popular" | "random" => request = request.query(&[("order", "popular".to_string())]),
-        _ => {}
-    }
-
-    let response = request
-        .send()
-        .await
-        .map_err(|error| format!("Pixabay request failed: {error}"))?;
-
-    if !response.status().is_success() {
-        return Err(format!("Pixabay returned HTTP {}", response.status()));
-    }
-
-    let payload: Value = response
-        .json()
-        .await
-        .map_err(|error| format!("Pixabay response was invalid: {error}"))?;
-
-    let items = payload["hits"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter_map(|entry| pixabay_to_wallpaper(entry, query))
-                .filter(|wallpaper| matches_filters(wallpaper, query))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-
-    let total = payload["totalHits"]
-        .as_u64()
-        .unwrap_or(items.len() as u64);
-    let has_more = (page as u64) * per_page as u64 <= total;
-
-    Ok(SearchResponse {
-        items,
-        page,
-        has_more,
-        total,
-        warnings: Vec::new(),
-    })
-}
-
 #[tauri::command]
 async fn get_featured_wallpapers() -> Result<Vec<Wallpaper>, String> {
     let query = SearchQuery {
         query: None,
-        providers: vec!["wallhaven".to_string()],
         category: None,
         sort: Some("top".to_string()),
         aspect: None,
@@ -1159,7 +457,6 @@ async fn get_featured_wallpapers() -> Result<Vec<Wallpaper>, String> {
         purity: Some(vec!["sfw".to_string()]),
         seed: None,
         api_key: None,
-        api_keys: HashMap::new(),
         page: Some(1),
         per_page: None,
     };
@@ -1192,42 +489,6 @@ async fn get_wallpaper_details(
 
     let payload: Value = response.json().await.map_err(|error| error.to_string())?;
     to_wallpaper(&payload["data"]).ok_or_else(|| "Wallpaper not found".to_string())
-}
-
-#[tauri::command]
-fn get_available_providers() -> Vec<ProviderInfo> {
-    vec![
-        ProviderInfo {
-            id: "wallhaven",
-            name: "Wallhaven",
-            enabled: true,
-            implemented: true,
-        },
-        ProviderInfo {
-            id: "openverse",
-            name: "Openverse",
-            enabled: true,
-            implemented: true,
-        },
-        ProviderInfo {
-            id: "unsplash",
-            name: "Unsplash",
-            enabled: true,
-            implemented: true,
-        },
-        ProviderInfo {
-            id: "pexels",
-            name: "Pexels",
-            enabled: true,
-            implemented: true,
-        },
-        ProviderInfo {
-            id: "pixabay",
-            name: "Pixabay",
-            enabled: true,
-            implemented: true,
-        },
-    ]
 }
 
 #[derive(Clone, Serialize)]
@@ -1781,7 +1042,6 @@ pub fn run() {
             search_wallpapers,
             get_featured_wallpapers,
             get_wallpaper_details,
-            get_available_providers,
             find_downloaded_wallpaper,
             download_wallpaper,
             pause_download,

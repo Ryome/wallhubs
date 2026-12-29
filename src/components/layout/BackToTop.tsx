@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
-import { useLocation } from "react-router-dom";
-import { cn } from "@/lib/utils";
-import { useDownloadStore } from "@/stores/use-download-store";
+import { useSettingsStore } from "@/stores/use-settings-store";
 
 export function BackToTop() {
   const [visible, setVisible] = useState(false);
-  const location = useLocation();
-  const hasTasks = useDownloadStore((state) => state.tasks.length > 0);
+  const reduceMotion = useSettingsStore((state) => state.settings.reduceMotion);
 
   useEffect(() => {
     const onScroll = () => setVisible(window.scrollY > 600);
@@ -17,31 +14,30 @@ export function BackToTop() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const downloadPanelVisible = hasTasks && location.pathname !== "/downloads";
-
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.button
-          initial={{ opacity: 0, y: 12, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.9 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="Back to top"
-          title="Back to top"
-          className={cn(
-            "glass-strong fixed right-4 z-40 grid h-11 w-11 place-items-center rounded-2xl text-mist-200",
-            "transition-colors hover:border-white/20 hover:text-white",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
-            downloadPanelVisible
-              ? "hidden sm:grid sm:bottom-6 sm:right-[404px]"
-              : "bottom-24 sm:bottom-6 sm:right-5",
-          )}
-        >
-          <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2} />
-        </motion.button>
-      )}
-    </AnimatePresence>
+    <div className="pointer-events-none fixed left-2 top-1/2 z-40 -translate-y-1/2 sm:left-4">
+      <AnimatePresence>
+        {visible && (
+          <motion.button
+            initial={{ opacity: 0, x: -18, scale: 0.88 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -18, scale: 0.88 }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            onClick={() =>
+              window.scrollTo({
+                top: 0,
+                behavior: reduceMotion ? "auto" : "smooth",
+              })
+            }
+            aria-label="Back to top"
+            title="Back to top"
+            className="pointer-events-auto grid h-11 w-11 place-items-center rounded-2xl bg-mint text-ink-950 shadow-[0_14px_34px_-10px_rgba(134,231,201,0.75)] ring-1 ring-white/25 transition-colors hover:bg-[#a4f1d9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950"
+          >
+            <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.4} />
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

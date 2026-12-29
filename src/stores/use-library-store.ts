@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { MOCK_WALLPAPERS } from "@/lib/mock-data";
-import type { Collection, HistoryEntry, ProviderId, Wallpaper } from "@/types";
+import type { Collection, HistoryEntry, Wallpaper } from "@/types";
 
 interface LibraryState {
   favorites: Wallpaper[];
@@ -18,7 +18,7 @@ interface LibraryState {
   addToCollection: (collectionId: string, wallpaper: Wallpaper) => boolean;
   removeFromCollection: (collectionId: string, wallpaperId: string) => void;
 
-  recordSearch: (query: string, providers: ProviderId[]) => void;
+  recordSearch: (query: string) => void;
   clearHistory: () => void;
   addRecentlyViewed: (wallpaper: Wallpaper) => void;
 }
@@ -146,13 +146,12 @@ export const useLibraryStore = create<LibraryState>()(
           }),
         }),
 
-      recordSearch: (query, providers) => {
+      recordSearch: (query) => {
         const trimmed = query.trim();
         if (!trimmed) return;
         const next: HistoryEntry = {
           id: crypto.randomUUID(),
           query: trimmed,
-          providers,
           searchedAt: Date.now(),
         };
         set({

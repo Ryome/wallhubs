@@ -51,11 +51,12 @@ export function WallpaperTile({ wallpaper, index, priority = false }: WallpaperT
 
   return (
     <motion.figure
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08, margin: "0px 0px 60px 0px" }}
       transition={{
-        duration: 0.4,
-        delay: Math.min((index % 8) * 0.02, 0.14),
+        duration: 0.5,
+        delay: Math.min((index % 8) * 0.025, 0.16),
         ease: [0.22, 1, 0.36, 1],
       }}
       className="min-w-0"
@@ -83,7 +84,7 @@ export function WallpaperTile({ wallpaper, index, priority = false }: WallpaperT
         }}
         className={cn(
           "group relative block w-full cursor-pointer overflow-hidden rounded-2xl border bg-ink-800/80 text-left",
-          "transition-all duration-500 ease-out",
+          "transition-all duration-500 ease-out active:scale-[0.98]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
           selected
             ? "border-accent/50 shadow-[0_0_0_1px_rgba(151,167,255,0.35),0_24px_60px_-30px_rgba(100,120,255,0.5)]"
@@ -185,7 +186,7 @@ export function WallpaperTile({ wallpaper, index, priority = false }: WallpaperT
             }}
             aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
             className={cn(
-              "grid h-9 w-9 place-items-center rounded-full border backdrop-blur-md transition-all duration-200",
+              "grid h-9 w-9 place-items-center rounded-full border backdrop-blur-md transition-all duration-200 active:scale-90",
               favorite
                 ? "border-rose/40 bg-rose/20 text-rose"
                 : "border-white/15 bg-black/40 text-white/85 hover:border-white/30 hover:bg-black/60",
@@ -203,7 +204,7 @@ export function WallpaperTile({ wallpaper, index, priority = false }: WallpaperT
               startDownload(wallpaper);
             }}
             aria-label="Download wallpaper"
-            className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-black/40 text-white/85 backdrop-blur-md transition-all duration-200 hover:border-white/30 hover:bg-white hover:text-ink-950"
+            className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-black/40 text-white/85 backdrop-blur-md transition-all duration-200 hover:border-white/30 hover:bg-white hover:text-ink-950 active:scale-90"
           >
             <Download className="h-4 w-4" strokeWidth={2} />
           </button>

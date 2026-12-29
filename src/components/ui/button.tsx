@@ -40,7 +40,7 @@ export function Button({
         "inline-flex select-none items-center justify-center font-medium tracking-[-0.01em] transition-all duration-200",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950",
         "disabled:pointer-events-none disabled:opacity-40",
-        "active:scale-[0.985]",
+        "active:scale-[0.955]",
         variants[variant],
         sizes[size],
         className,

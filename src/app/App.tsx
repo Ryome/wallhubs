@@ -27,6 +27,12 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.dataset.reduceMotion = reduceMotion
+      ? "true"
+      : "false";
+  }, [reduceMotion]);
+
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [location.pathname]);
 

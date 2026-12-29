@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Check,
@@ -41,6 +42,14 @@ export function FloatingNavigation() {
   const minWidth = useAppStore((state) => state.minWidth);
   const sort = useAppStore((state) => state.sort);
   const activeDownloads = useActiveCount();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const onDiscover = location.pathname === "/";
   const activeFilters =
@@ -51,8 +60,20 @@ export function FloatingNavigation() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.07] bg-ink-950 shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)]">
-        <div className="mx-auto flex h-16 w-full max-w-[2200px] items-center gap-1 px-4 sm:px-6 lg:px-10 2xl:px-12">
+      <header
+        className={cn(
+          "fixed inset-x-0 top-0 z-40 border-b transition-all duration-300",
+          scrolled
+            ? "border-white/[0.09] bg-ink-950/80 shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+            : "border-white/[0.07] bg-ink-950 shadow-[0_20px_50px_-32px_rgba(0,0,0,0.95)]",
+        )}
+      >
+        <div
+          className={cn(
+            "mx-auto flex w-full max-w-[2200px] items-center gap-1 px-4 transition-all duration-300 sm:px-6 lg:px-10 2xl:px-12",
+            scrolled ? "h-14" : "h-16",
+          )}
+        >
           <Logo />
 
           <nav className="ml-2 hidden items-center gap-0.5 md:flex">
@@ -66,7 +87,7 @@ export function FloatingNavigation() {
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    "relative flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-200",
+                    "relative flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-medium tracking-[-0.01em] transition-all duration-200 active:scale-95",
                     active ? "text-white" : "text-mist-400 hover:text-mist-100",
                   )}
                 >
@@ -94,7 +115,7 @@ export function FloatingNavigation() {
                 <button
                   onClick={openFilters}
                   className={cn(
-                    "relative flex h-9 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 text-mist-400",
+                    "relative flex h-9 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 text-mist-400 active:scale-95",
                     "transition-all duration-200 hover:border-white/12 hover:bg-white/[0.06] hover:text-mist-200",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
                   )}
@@ -112,7 +133,7 @@ export function FloatingNavigation() {
                 <button
                   onClick={toggleSelectionMode}
                   className={cn(
-                    "flex h-9 items-center gap-2 rounded-xl border px-2.5 transition-all duration-200",
+                    "flex h-9 items-center gap-2 rounded-xl border px-2.5 transition-all duration-200 active:scale-95",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
                     selectionMode
                       ? "border-accent/35 bg-accent/15 text-accent-strong"
@@ -136,7 +157,7 @@ export function FloatingNavigation() {
             <button
               onClick={openSearch}
               className={cn(
-                "group flex h-9 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] pl-2.5 pr-1.5 text-mist-400",
+                "group flex h-9 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] pl-2.5 pr-1.5 text-mist-400 active:scale-95",
                 "transition-all duration-200 hover:border-white/12 hover:bg-white/[0.06] hover:text-mist-200",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
               )}
@@ -153,7 +174,7 @@ export function FloatingNavigation() {
               to="/settings"
               aria-label="Settings"
               className={cn(
-                "relative grid h-9 w-9 place-items-center rounded-xl border border-transparent text-mist-400 transition-all duration-200",
+                "relative grid h-9 w-9 place-items-center rounded-xl border border-transparent text-mist-400 transition-all duration-200 active:scale-90",
                 "hover:border-white/10 hover:bg-white/[0.06] hover:text-mist-100",
                 location.pathname.startsWith("/settings") &&
                   "border-white/10 bg-white/[0.06] text-mist-100",
@@ -179,7 +200,7 @@ export function FloatingNavigation() {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "relative flex h-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[9.5px] font-medium transition-colors",
+                  "relative flex h-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[9.5px] font-medium transition-all active:scale-95",
                   active ? "text-white" : "text-mist-500",
                 )}
               >

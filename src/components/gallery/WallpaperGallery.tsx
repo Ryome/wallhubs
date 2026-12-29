@@ -166,11 +166,11 @@ export function WallpaperGallery() {
           <SearchX className="h-6 w-6" />
         </div>
         <h3 className="mt-5 font-display text-lg font-medium">
-          Providers didn't answer
+          Wallhaven didn&apos;t answer
         </h3>
         <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-mist-500">
           The archive request failed before returning results. Check your
-          connection or the API keys under Settings → API Keys, then try again.
+          connection or the API key under Settings, then try again.
         </p>
         <Button className="mt-5" onClick={() => refetch()}>
           Try again
@@ -192,8 +192,7 @@ export function WallpaperGallery() {
             {query ? `Nothing for “${query}”` : "No wallpapers in this cut"}
           </h3>
           <p className="relative mt-1.5 max-w-sm text-[13px] leading-relaxed text-mist-500">
-            Try a different mood, ratio, provider or resolution — or clear the
-            filters.
+            Try a different mood, ratio or resolution — or clear the filters.
           </p>
           <div className="relative mt-5 flex items-center gap-2">
             <Button

@@ -19,7 +19,7 @@ function FeaturedCard({
       onClick={() => openPreview(wallpaper)}
       className={cn(
         "group relative block w-full overflow-hidden rounded-[22px] border border-white/[0.08] text-left",
-        "shadow-[0_36px_80px_-40px_rgba(0,0,0,0.95)] transition-all duration-500",
+        "shadow-[0_36px_80px_-40px_rgba(0,0,0,0.95)] transition-all duration-500 active:scale-[0.985]",
         "hover:border-white/[0.18] hover:shadow-[0_50px_110px_-40px_rgba(0,0,0,1)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
         large ? "h-[400px] sm:h-[480px] lg:h-[524px]" : "h-[220px] lg:h-[254px]",

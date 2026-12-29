@@ -1,9 +1,4 @@
-export type ProviderId =
-  | "wallhaven"
-  | "openverse"
-  | "unsplash"
-  | "pexels"
-  | "pixabay";
+export type ProviderId = "wallhaven";
 
 export type SortKey = "relevance" | "latest" | "popular" | "random";
 
@@ -38,7 +33,6 @@ export type Purity = "sfw" | "sketchy" | "nsfw";
 
 export interface SearchQuery {
   query?: string;
-  providers: ProviderId[];
   category?: string | null;
   sort: SortKey;
   aspect?: string | null;
@@ -47,8 +41,6 @@ export interface SearchQuery {
   /** Stable ordering seed for random sorting, so pages do not repeat. */
   seed?: string;
   apiKey?: string;
-  /** Per-provider API keys (free keys for Unsplash, Pexels and Pixabay). */
-  apiKeys?: Partial<Record<ProviderId, string>>;
   page: number;
   perPage: number;
 }
@@ -98,11 +90,7 @@ export interface ProviderInfo {
   /** True when the provider needs a (free) API key before it can be searched. */
   requiresKey: boolean;
   /** Settings field that stores this provider's API key, if any. */
-  keyField?:
-    | "wallhavenApiKey"
-    | "unsplashApiKey"
-    | "pexelsApiKey"
-    | "pixabayApiKey";
+  keyField?: "wallhavenApiKey";
   /** Where to get a free API key. */
   keyUrl?: string;
   keyLabel?: string;
@@ -121,16 +109,12 @@ export interface AppSettings {
   reduceMotion: boolean;
   confirmBeforeDownload: boolean;
   wallhavenApiKey: string;
-  unsplashApiKey: string;
-  pexelsApiKey: string;
-  pixabayApiKey: string;
   purity: Purity[];
 }
 
 export interface HistoryEntry {
   id: string;
   query: string;
-  providers: ProviderId[];
   searchedAt: number;
 }
 

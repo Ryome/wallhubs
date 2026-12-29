@@ -1,9 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import {
-  FEATURED_WALLPAPERS,
-  mockSearch,
-  mockWallpapersForProvider,
-} from "@/lib/mock-data";
+import { FEATURED_WALLPAPERS, MOCK_WALLPAPERS, mockSearch } from "@/lib/mock-data";
 import { useSettingsStore } from "@/stores/use-settings-store";
 import type { SearchQuery, SearchResponse, Wallpaper } from "@/types";
 
@@ -15,29 +11,14 @@ function delay(ms: number) {
 }
 
 /**
- * Every provider request is supposed to travel through the Rust core.
+ * Every search request is supposed to travel through the Rust core.
  * In a plain browser (design preview / web build) we fall back to the
- * bundled catalogue so the interface stays fully explorable.
+ * bundled Wallhaven catalogue so the interface stays fully explorable.
  */
 export async function searchWallpapers(query: SearchQuery): Promise<SearchResponse> {
   const settings = useSettingsStore.getState().settings;
-  const apiKeys = {
-    wallhaven: query.apiKeys?.wallhaven ?? query.apiKey ?? settings.wallhavenApiKey,
-    openverse: query.apiKeys?.openverse ?? "",
-    unsplash: query.apiKeys?.unsplash ?? settings.unsplashApiKey,
-    pexels: query.apiKeys?.pexels ?? settings.pexelsApiKey,
-    pixabay: query.apiKeys?.pixabay ?? settings.pixabayApiKey,
-  };
-  const enriched: SearchQuery = {
-    ...query,
-    apiKey: apiKeys.wallhaven.trim() || undefined,
-    apiKeys: {
-      wallhaven: apiKeys.wallhaven.trim(),
-      unsplash: apiKeys.unsplash.trim(),
-      pexels: apiKeys.pexels.trim(),
-      pixabay: apiKeys.pixabay.trim(),
-    },
-  };
+  const apiKey = (query.apiKey ?? settings.wallhavenApiKey).trim() || undefined;
+  const enriched: SearchQuery = { ...query, apiKey };
 
   if (isTauriRuntime) {
     try {
@@ -64,41 +45,21 @@ export async function getFeaturedWallpapers(): Promise<Wallpaper[]> {
 }
 
 export async function getWallpaperDetails(
-  providerId: string,
+  _providerId: string,
   wallpaperId: string,
 ): Promise<Wallpaper | null> {
   if (isTauriRuntime) {
     const settings = useSettingsStore.getState().settings;
-    const apiKey =
-      providerId === "wallhaven"
-        ? settings.wallhavenApiKey
-        : providerId === "unsplash"
-          ? settings.unsplashApiKey
-          : providerId === "pexels"
-            ? settings.pexelsApiKey
-            : providerId === "pixabay"
-              ? settings.pixabayApiKey
-              : "";
     try {
       return await invoke<Wallpaper>("get_wallpaper_details", {
-        providerId,
+        providerId: "wallhaven",
         wallpaperId,
-        apiKey: apiKey.trim() || null,
+        apiKey: settings.wallhavenApiKey.trim() || null,
       });
     } catch (error) {
       console.warn("[wallflow] get_wallpaper_details failed", error);
     }
   }
   await delay(180);
-  const catalogue =
-    providerId === "wallhaven" ||
-    providerId === "openverse" ||
-    providerId === "unsplash" ||
-    providerId === "pexels" ||
-    providerId === "pixabay"
-      ? mockWallpapersForProvider(providerId)
-      : [];
-  return (
-    catalogue.find((wallpaper) => wallpaper.id === wallpaperId) ?? null
-  );
+  return MOCK_WALLPAPERS.find((wallpaper) => wallpaper.id === wallpaperId) ?? null;
 }
