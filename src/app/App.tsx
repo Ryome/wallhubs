@@ -5,7 +5,6 @@ import { FloatingNavigation } from "@/components/navigation/FloatingNavigation";
 import { GalleryFilters } from "@/components/gallery/GalleryFilters";
 import { SearchOverlay } from "@/components/search/SearchOverlay";
 import { WallpaperPreview } from "@/components/preview/WallpaperPreview";
-import { BackToTop } from "@/components/layout/BackToTop";
 import { DownloadPanel } from "@/components/downloads/DownloadPanel";
 import { Toaster } from "@/components/feedback/Toaster";
 import { useAppStore } from "@/stores/use-app-store";
@@ -75,7 +74,6 @@ export function App() {
         </motion.div>
 
         {location.pathname !== "/downloads" && <DownloadPanel />}
-        <BackToTop />
         <GalleryFilters open={filtersOpen} onClose={closeFilters} />
         <WallpaperPreview />
         <SearchOverlay />

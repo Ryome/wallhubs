@@ -1,6 +1,7 @@
 import { useId } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { useSettingsStore } from "@/stores/use-settings-store";
 
 export function LogoMark({ className }: { className?: string }) {
   const id = useId().replace(/:/g, "");
@@ -42,15 +43,27 @@ export function LogoMark({ className }: { className?: string }) {
 }
 
 export function Logo({ className }: { className?: string }) {
+  const location = useLocation();
+  const reduceMotion = useSettingsStore((state) => state.settings.reduceMotion);
+
   return (
     <Link
       to="/"
+      onClick={(event) => {
+        if (location.pathname !== "/") return;
+        event.preventDefault();
+        window.scrollTo({
+          top: 0,
+          behavior: reduceMotion ? "auto" : "smooth",
+        });
+      }}
       className={cn(
-        "group flex items-center gap-2.5 rounded-xl pr-2 outline-none",
+        "group flex items-center gap-2.5 rounded-xl pr-2 outline-none transition-transform active:scale-95",
         "focus-visible:ring-2 focus-visible:ring-accent/50",
         className,
       )}
-      aria-label="Wallflow home"
+      aria-label="Wallflow home — scroll to top"
+      title="Back to top"
     >
       <LogoMark />
       <span className="hidden font-display text-[17px] font-semibold tracking-[-0.035em] text-mist-100 sm:block">
