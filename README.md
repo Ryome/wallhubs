@@ -18,7 +18,7 @@ A fast, gallery-first desktop app for discovering, previewing, and downloading w
 
 ### Windows
 
-Download the latest installer or portable build from the [Releases](https://github.com/xnors32/wallhubs/releases/latest) page:
+Download the latest installer or portable build from the [Releases](https://github.com/Ryome/wallhubs/releases/latest) page:
 
 - **MSI** or **NSIS EXE** — run the installer and follow the prompts.
 - **Portable ZIP** — extract and run `Wallflow.exe`.
@@ -28,7 +28,7 @@ Download the latest installer or portable build from the [Releases](https://gith
 **Universal install (any distro, no root):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xnors32/wallhubs/master/scripts/install-linux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Ryome/wallhubs/master/scripts/install-linux.sh | bash
 ```
 
 Installs the latest AppImage to `~/.local/bin/wallflow.AppImage`, adds a desktop launcher and icon, and supports `--uninstall`.

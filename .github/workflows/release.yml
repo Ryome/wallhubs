@@ -92,7 +92,7 @@ jobs:
             if [ -n "$OTHER" ]; then echo "### 📦 Other changes"; echo; echo "$OTHER"; echo; fi
             if [ -z "$FEATURES$FIXES$MAINT$OTHER" ]; then echo "- Maintenance release."; echo; fi
             if [ -n "$PREV" ]; then
-              echo "**Full changelog:** https://github.com/xnors32/wallhubs/compare/$PREV...$TAG"
+              echo "**Full changelog:** https://github.com/Ryome/wallhubs/compare/$PREV...$TAG"
             fi
           } > release-notes.md
 

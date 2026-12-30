@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Install the latest Wallflow AppImage for the current user on any Linux distro.
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/xnors32/wallhubs/master/scripts/install-linux.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Ryome/wallhubs/master/scripts/install-linux.sh | bash
 #   ./scripts/install-linux.sh --uninstall
 set -euo pipefail
 
-REPO="xnors32/wallhubs"
+REPO="Ryome/wallhubs"
 API_URL="https://api.github.com/repos/${REPO}/releases/latest"
 
 INSTALL_DIR="${WALLFLOW_INSTALL_DIR:-$HOME/.local/bin}"

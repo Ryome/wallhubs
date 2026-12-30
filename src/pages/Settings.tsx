@@ -753,7 +753,7 @@ export function Settings() {
             <div className="flex flex-wrap items-center justify-end gap-2">
               {updateState.status === "available" && (
                 <a
-                  href={`https://github.com/xnors32/wallhubs/releases/tag/v${updateState.version}`}
+                  href={`https://github.com/Ryome/wallhubs/releases/tag/v${updateState.version}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 text-[11px] text-accent hover:underline"

@@ -9,7 +9,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::AsyncWriteExt;
 
 const WALLHAVEN_API: &str = "https://wallhaven.cc/api/v1";
-const GITHUB_REPO: &str = "xnors32/wallhubs";
+const GITHUB_REPO: &str = "Ryome/wallhubs";
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

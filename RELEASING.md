@@ -109,13 +109,13 @@ tersebut, lalu menempelkan installer ke release yang sudah ada.
 Setelah push, pantau di:
 
 ```
-https://github.com/xnors32/wallhubs/actions
+https://github.com/Ryome/wallhubs/actions
 ```
 
 Installer tersedia di:
 
 ```
-https://github.com/xnors32/wallhubs/releases/latest
+https://github.com/Ryome/wallhubs/releases/latest
 ```
 
 Pastikan release berisi aset Windows (`Wallflow_{versi}_x64-setup.exe`,
@@ -135,7 +135,7 @@ mengunduh installer atau menjalankan wizard install ulang.
 Alurnya:
 
 1. App memanggil endpoint updater:
-   `https://github.com/xnors32/wallhubs/releases/latest/download/latest.json`
+   `https://github.com/Ryome/wallhubs/releases/latest/download/latest.json`
 2. File `latest.json` (dibuat otomatis oleh `tauri-action`) berisi versi terbaru
    beserta URL dan signature paket update.
 3. App memverifikasi signature dengan public key di `tauri.conf.json`, mengunduh
